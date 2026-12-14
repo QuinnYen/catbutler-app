@@ -13,7 +13,7 @@ npm install
 # FIREBASE_WEBAPP_CONFIG={"apiKey":"...","authDomain":"...","projectId":"catbutler-app","appId":"..."}
 npm run dev
 ```
-檢查：`npm run lint`、`npm run typecheck`、`npm run build`。
+檢查：`npm run lint`、`npm run typecheck`、`npm test`（Firestore 規則測試，需 Java）、`npm run build`。部署與 CI 見 project-notes 的 ci-gated-deploy 教學。
 
 ## 部署
 推到 `main` 即由 App Hosting 自動建置並上線，設定見 `apphosting.yaml`。
