@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { HandleForm } from "@/components/handle-form";
+import { TodoBoard } from "@/components/todo-board";
 import { useAuth } from "@/components/auth-provider";
 
 interface HomeCardProps {
@@ -60,8 +61,8 @@ export function HomeView() {
           </div>
         ) : null}
       </section>
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
-        <HomeCard title="待辦清單" description="即將推出" />
+      {user ? <TodoBoard uid={user.uid} /> : null}
+      <div className="mt-8 grid gap-4 md:grid-cols-3">
         <HomeCard title="每日項目" description="即將推出" />
         <HomeCard title="旅程規劃" description="即將推出" />
         <HomeCard title="制縣等級" description="即將推出" />

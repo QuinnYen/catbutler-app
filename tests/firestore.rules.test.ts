@@ -8,7 +8,9 @@ import { readFileSync } from "node:fs";
 import {
   Timestamp,
   doc,
+  collection,
   getDoc,
+  getDocs,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -17,6 +19,18 @@ import {
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { RESERVED_HANDLES } from "@/schemas/handle";
 import { HandleTakenError, claimHandle, ensureUserDoc } from "@/lib/user-store";
+import {
+  clearDoneTodos,
+  createList,
+  createTodo,
+  deleteList,
+  deleteTodo,
+  renameList,
+  setTodoDone,
+  subscribeTodos,
+  updateTodo,
+} from "@/lib/todo-store";
+import { LIST_NAME_MAX, TODO_NOTE_MAX, TODO_TITLE_MAX, type Todo, type TodoInput } from "@/schemas/todo";
 import type { AppUser } from "@/schemas/user";
 
 let env: RulesTestEnvironment;
@@ -185,11 +199,151 @@ describe("handles", () => {
   });
 });
 
+const baseTodo: TodoInput = { title: "買貓砂", note: "", dueDate: null, listId: null };
+
+function rawTodo(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    ...baseTodo,
+    done: false,
+    doneAt: null,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  };
+}
+
+async function todosOf(uid: string): Promise<Array<{ id: string; listId: unknown; done: unknown }>> {
+  const snap = await getDocs(collection(dbOf(uid), "users", uid, "todos"));
+  return snap.docs.map((d) => ({ id: d.id, listId: d.data().listId, done: d.data().done }));
+}
+
+describe("todos", () => {
+  it("本人可新增、修改、完成、刪除", async () => {
+    const db = dbOf("alice");
+    await assertSucceeds(createTodo(db, "alice", baseTodo));
+    const [todo] = await todosOf("alice");
+    if (!todo) throw new Error("沒有建立成功");
+    await assertSucceeds(
+      updateTodo(db, "alice", todo.id, { ...baseTodo, title: "買貓糧", dueDate: "2026-12-31" }),
+    );
+    await assertSucceeds(setTodoDone(db, "alice", todo.id, true));
+    await assertSucceeds(setTodoDone(db, "alice", todo.id, false));
+    await assertSucceeds(deleteTodo(db, "alice", todo.id));
+    expect(await todosOf("alice")).toHaveLength(0);
+  });
+
+  it("別人讀、寫、改、刪都被拒絕，未登入也不行", async () => {
+    await createTodo(dbOf("alice"), "alice", baseTodo);
+    const [todo] = await todosOf("alice");
+    if (!todo) throw new Error("沒有建立成功");
+    const bobDb = dbOf("bob");
+    await assertFails(getDocs(collection(bobDb, "users", "alice", "todos")));
+    await assertFails(createTodo(bobDb, "alice", baseTodo));
+    await assertFails(updateTodo(bobDb, "alice", todo.id, baseTodo));
+    await assertFails(deleteTodo(bobDb, "alice", todo.id));
+    const anon = env.unauthenticatedContext().firestore() as unknown as Firestore;
+    await assertFails(getDocs(collection(anon, "users", "alice", "todos")));
+  });
+
+  it("欄位、型別與長度都要檢查", async () => {
+    const col = collection(dbOf("alice"), "users", "alice", "todos");
+    await assertSucceeds(setDoc(doc(col, "ok"), rawTodo()));
+    await assertFails(setDoc(doc(col, "extra"), rawTodo({ admin: true })));
+    await assertFails(setDoc(doc(col, "empty"), rawTodo({ title: "" })));
+    await assertFails(setDoc(doc(col, "long"), rawTodo({ title: "x".repeat(TODO_TITLE_MAX + 1) })));
+    await assertSucceeds(setDoc(doc(col, "max"), rawTodo({ title: "x".repeat(TODO_TITLE_MAX) })));
+    await assertFails(setDoc(doc(col, "note"), rawTodo({ note: "x".repeat(TODO_NOTE_MAX + 1) })));
+    await assertFails(setDoc(doc(col, "date"), rawTodo({ dueDate: "明天" })));
+    await assertFails(setDoc(doc(col, "list"), rawTodo({ listId: "" })));
+    await assertFails(setDoc(doc(col, "done"), rawTodo({ done: "yes" })));
+  });
+
+  it("done 與 doneAt 必須一致", async () => {
+    const col = collection(dbOf("alice"), "users", "alice", "todos");
+    await assertFails(setDoc(doc(col, "a"), rawTodo({ done: true, doneAt: null })));
+    await assertFails(setDoc(doc(col, "b"), rawTodo({ done: false, doneAt: serverTimestamp() })));
+    await assertSucceeds(setDoc(doc(col, "c"), rawTodo({ done: true, doneAt: serverTimestamp() })));
+  });
+
+  it("createdAt 不可偽造或修改，updatedAt 必須是伺服器時間", async () => {
+    const col = collection(dbOf("alice"), "users", "alice", "todos");
+    await assertFails(setDoc(doc(col, "a"), rawTodo({ createdAt: Timestamp.fromMillis(0) })));
+    await assertFails(setDoc(doc(col, "b"), rawTodo({ updatedAt: Timestamp.fromMillis(0) })));
+    await assertSucceeds(setDoc(doc(col, "c"), rawTodo()));
+    await assertFails(updateDoc(doc(col, "c"), { createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  });
+
+  it("訂閱讀得到本機尚未同步的待辦（serverTimestamp 以預估值讀出）", async () => {
+    const db = dbOf("alice");
+    let write: Promise<void> = Promise.resolve();
+    const todos = await new Promise<Todo[]>((resolve, reject) => {
+      const unsubscribe = subscribeTodos(
+        db,
+        "alice",
+        (data) => {
+          if (data.length === 0) return;
+          unsubscribe();
+          resolve(data);
+        },
+        reject,
+      );
+      write = createTodo(db, "alice", baseTodo);
+      write.catch(reject);
+    });
+    await write; // 等寫入真的完成，避免殘留到下一個測試
+    expect(todos[0]?.title).toBe("買貓砂");
+    expect(todos[0]?.createdAt.toMillis()).toBeGreaterThan(0);
+  });
+
+  it("清除已完成只刪已完成的", async () => {
+    const db = dbOf("alice");
+    await createTodo(db, "alice", baseTodo);
+    await createTodo(db, "alice", { ...baseTodo, title: "已做完" });
+    const todos = await todosOf("alice");
+    const first = todos[0];
+    if (!first) throw new Error("沒有建立成功");
+    await setTodoDone(db, "alice", first.id, true);
+    expect(await clearDoneTodos(db, "alice")).toBe(1);
+    expect(await todosOf("alice")).toHaveLength(1);
+  });
+});
+
+describe("lists", () => {
+  it("本人可新增、改名，別人不行", async () => {
+    const db = dbOf("alice");
+    const id = await assertSucceeds(createList(db, "alice", { name: "工作" }));
+    await assertSucceeds(renameList(db, "alice", id, { name: "家裡" }));
+    await assertFails(renameList(dbOf("bob"), "alice", id, { name: "駭" }));
+    await assertFails(getDoc(doc(dbOf("bob"), "users", "alice", "lists", id)));
+  });
+
+  it("名稱長度與多餘欄位會被拒絕", async () => {
+    const col = collection(dbOf("alice"), "users", "alice", "lists");
+    const base = { name: "x", createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+    await assertFails(setDoc(doc(col, "a"), { ...base, name: "" }));
+    await assertFails(setDoc(doc(col, "b"), { ...base, name: "x".repeat(LIST_NAME_MAX + 1) }));
+    await assertFails(setDoc(doc(col, "c"), { ...base, extra: 1 }));
+    await assertSucceeds(setDoc(doc(col, "d"), base));
+  });
+
+  it("刪除清單時，其待辦移回收件匣、其他清單不受影響", async () => {
+    const db = dbOf("alice");
+    const work = await createList(db, "alice", { name: "工作" });
+    const home = await createList(db, "alice", { name: "家裡" });
+    await createTodo(db, "alice", { ...baseTodo, title: "A", listId: work });
+    await createTodo(db, "alice", { ...baseTodo, title: "B", listId: home });
+    await assertSucceeds(deleteList(db, "alice", work));
+    const todos = await todosOf("alice");
+    expect(todos.map((t) => t.listId).sort()).toEqual([null, home].sort());
+    expect((await getDoc(doc(db, "users", "alice", "lists", work))).exists()).toBe(false);
+  });
+});
+
 describe("預設拒絕", () => {
   it("未列入規則的集合不能讀寫", async () => {
     const db = dbOf("alice");
     await assertFails(getDoc(doc(db, "oauthClients", "x")));
     await assertFails(setDoc(doc(db, "publicTrips", "x"), { a: 1 }));
-    await assertFails(setDoc(doc(db, "users", "alice", "todos", "x"), { a: 1 }));
+    await assertFails(setDoc(doc(db, "users", "alice", "secrets", "x"), { a: 1 }));
   });
 });

@@ -2,8 +2,15 @@ import {
   type DocumentData,
   type FirestoreDataConverter,
   type QueryDocumentSnapshot,
+  type SnapshotOptions,
   type WithFieldValue,
 } from "firebase/firestore";
+import {
+  listDocSchema,
+  todoDocSchema,
+  type ListDoc,
+  type TodoDoc,
+} from "@/schemas/todo";
 import {
   handleDocSchema,
   userDocSchema,
@@ -22,4 +29,19 @@ export const handleConverter: FirestoreDataConverter<HandleDoc, DocumentData> = 
   toFirestore: (value: WithFieldValue<HandleDoc>): WithFieldValue<DocumentData> => value,
   fromFirestore: (snapshot: QueryDocumentSnapshot): HandleDoc =>
     handleDocSchema.parse(snapshot.data()),
+};
+
+/** 本機尚未同步的 serverTimestamp() 以預估值讀出，避免 zod 驗證到 null。 */
+const LOCAL_READ: SnapshotOptions = { serverTimestamps: "estimate" };
+
+export const todoConverter: FirestoreDataConverter<TodoDoc, DocumentData> = {
+  toFirestore: (value: WithFieldValue<TodoDoc>): WithFieldValue<DocumentData> => value,
+  fromFirestore: (snapshot: QueryDocumentSnapshot): TodoDoc =>
+    todoDocSchema.parse(snapshot.data(LOCAL_READ)),
+};
+
+export const listConverter: FirestoreDataConverter<ListDoc, DocumentData> = {
+  toFirestore: (value: WithFieldValue<ListDoc>): WithFieldValue<DocumentData> => value,
+  fromFirestore: (snapshot: QueryDocumentSnapshot): ListDoc =>
+    listDocSchema.parse(snapshot.data(LOCAL_READ)),
 };
