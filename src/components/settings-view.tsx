@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { ConnectedApps } from "@/components/connected-apps";
 import { HandleForm } from "@/components/handle-form";
 import type { AppUser, UserDoc } from "@/schemas/user";
 
@@ -45,6 +46,8 @@ export function SettingsView({ user, profile }: SettingsViewProps) {
           </div>
         ) : null}
       </section>
+
+      <ConnectedApps />
     </div>
   );
 }

@@ -5,6 +5,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { getAdminApp, verifySessionCookie } from "@/lib/session";
 import { GET as authorizeGet, POST as authorizePost } from "@/app/oauth/authorize/route";
 import { POST as tokenPost } from "@/app/oauth/token/route";
+import { POST as revokePost } from "@/app/oauth/revoke/route";
+import { DELETE as grantsDelete, GET as grantsGet } from "@/app/api/grants/route";
 import { DELETE as mcpDelete, GET as mcpGet, POST as mcpPost } from "@/app/mcp/route";
 import { GET as asMetadata } from "@/app/.well-known/oauth-authorization-server/route";
 import { GET as prMetadata } from "@/app/.well-known/oauth-protected-resource/mcp/route";
@@ -197,6 +199,7 @@ describe("discovery", () => {
     expect(as.token_endpoint_auth_methods_supported).toEqual(["none"]);
     expect(as.code_challenge_methods_supported).toEqual(["S256"]);
     expect(as.registration_endpoint).toBeUndefined();
+    expect(as.revocation_endpoint).toBe(`${ORIGIN}/oauth/revoke`);
     const pr = (await prMetadata().json()) as Record<string, unknown>;
     expect(pr.resource).toBe(`${ORIGIN}/mcp`);
     expect(pr.authorization_servers).toEqual([ORIGIN]);
@@ -412,5 +415,89 @@ describe("/mcp", () => {
       }),
     );
     expect(response.status).toBe(400);
+  });
+});
+
+function revoke(fields: Record<string, string>): Promise<Response> {
+  return revokePost(
+    new Request(`${ORIGIN}/oauth/revoke`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(fields),
+    }),
+  );
+}
+
+describe("/oauth/revoke", () => {
+  it("用 refresh token 撤銷後，access 與 refresh 都立即失效", async () => {
+    const tokens = await getTokens();
+    expect((await revoke({ token: tokens.refresh_token, client_id: CLAUDE_CLIENT_ID })).status).toBe(200);
+    expect((await mcpCall(tokens.access_token, INITIALIZE)).status).toBe(401);
+    expect((await refresh(tokens.refresh_token)).status).toBe(400);
+  });
+
+  it("用 access token 也能撤銷", async () => {
+    const tokens = await getTokens();
+    expect((await revoke({ token: tokens.access_token, client_id: CLAUDE_CLIENT_ID })).status).toBe(200);
+    expect((await mcpCall(tokens.access_token, INITIALIZE)).status).toBe(401);
+  });
+
+  it("client_id 不符或 token 不存在都回 200，但授權不受影響", async () => {
+    const tokens = await getTokens();
+    expect((await revoke({ token: tokens.access_token, client_id: "https://claude.ai/other.json" })).status).toBe(200);
+    expect((await revoke({ token: "no-such-token", client_id: CLAUDE_CLIENT_ID })).status).toBe(200);
+    expect((await mcpCall(tokens.access_token, INITIALIZE)).status).toBe(200);
+  });
+
+  it("缺 token 回 400", async () => {
+    expect((await revoke({ client_id: CLAUDE_CLIENT_ID })).status).toBe(400);
+  });
+});
+
+function grantsRequest(method: "GET" | "DELETE", body?: unknown, origin: string = ORIGIN): NextRequest {
+  return new NextRequest(`${ORIGIN}/api/grants`, {
+    method,
+    headers: { cookie: "__session=x", origin, "content-type": "application/json" },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+}
+
+describe("/api/grants（設定頁）", () => {
+  it("只列出自己有效的授權，且不含任何 token 資料", async () => {
+    await getTokens();
+    const listed = (await (await grantsGet(grantsRequest("GET"))).json()) as { grants: Array<Record<string, unknown>> };
+    expect(listed.grants).toHaveLength(1);
+    expect(listed.grants[0]).toMatchObject({ clientHost: "claude.ai", scopes: ["read", "write"] });
+    expect(Object.keys(listed.grants[0] ?? {}).sort()).toEqual(["clientHost", "createdAt", "id", "lastUsedAt", "scopes"]);
+
+    signedInAs("bob");
+    expect(((await (await grantsGet(grantsRequest("GET"))).json()) as { grants: unknown[] }).grants).toEqual([]);
+  });
+
+  it("撤銷自己的授權後 token 立即失效、列表消失", async () => {
+    const tokens = await getTokens();
+    const id = ((await (await grantsGet(grantsRequest("GET"))).json()) as { grants: Array<{ id: string }> }).grants[0]?.id ?? "";
+    expect((await grantsDelete(grantsRequest("DELETE", { id }))).status).toBe(200);
+    expect((await mcpCall(tokens.access_token, INITIALIZE)).status).toBe(401);
+    expect((await refresh(tokens.refresh_token)).status).toBe(400);
+    expect(((await (await grantsGet(grantsRequest("GET"))).json()) as { grants: unknown[] }).grants).toEqual([]);
+    expect((await grantsDelete(grantsRequest("DELETE", { id }))).status).toBe(200);
+  });
+
+  it("不能撤銷別人的授權", async () => {
+    const tokens = await getTokens();
+    const id = ((await (await grantsGet(grantsRequest("GET"))).json()) as { grants: Array<{ id: string }> }).grants[0]?.id ?? "";
+    signedInAs("bob");
+    expect((await grantsDelete(grantsRequest("DELETE", { id }))).status).toBe(404);
+    expect((await mcpCall(tokens.access_token, INITIALIZE)).status).toBe(200);
+  });
+
+  it("沒登入回 401；跨站來源的撤銷被拒絕", async () => {
+    const tokens = await getTokens();
+    signedInAs(null);
+    expect((await grantsGet(grantsRequest("GET"))).status).toBe(401);
+    signedInAs("alice");
+    expect((await grantsDelete(grantsRequest("DELETE", { id: "x" }, "https://evil.example"))).status).toBe(403);
+    expect((await mcpCall(tokens.access_token, INITIALIZE)).status).toBe(200);
   });
 });

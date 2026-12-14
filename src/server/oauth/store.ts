@@ -270,3 +270,58 @@ export async function refreshTokens(
   if (outcome.kind === "fail") throw outcome.error;
   return tokenResponse(access, refresh, outcome.scopes);
 }
+
+/** 設定頁顯示用的授權摘要，不含任何 token 雜湊。 */
+export interface GrantSummary {
+  id: string;
+  clientHost: string;
+  scopes: Scope[];
+  createdAt: string;
+  lastUsedAt: string;
+}
+
+/** 這個使用者目前有效的授權（未撤銷、refresh token 未過期），最近使用的在前。 */
+export async function listGrants(uid: string, now: Date = new Date()): Promise<GrantSummary[]> {
+  const snap = await grants(getAdminDb()).where("uid", "==", uid).get();
+  return snap.docs
+    .map((doc) => ({ id: doc.id, grant: grantDocSchema.parse(doc.data()) }))
+    .filter(({ grant }) => grant.revokedAt === null && grant.refreshExpiresAt.toMillis() > now.getTime())
+    .sort((a, b) => b.grant.lastUsedAt.toMillis() - a.grant.lastUsedAt.toMillis())
+    .map(({ id, grant }) => ({
+      id,
+      clientHost: grant.clientHost,
+      scopes: grant.scopes,
+      createdAt: grant.createdAt.toDate().toISOString(),
+      lastUsedAt: grant.lastUsedAt.toDate().toISOString(),
+    }));
+}
+
+/** 使用者撤銷自己的授權：access 與 refresh token 立即失效。不是自己的或不存在回傳 false。已撤銷的視為成功。 */
+export async function revokeGrant(uid: string, grantId: string, now: Date = new Date()): Promise<boolean> {
+  const ref = grants(getAdminDb()).doc(grantId);
+  return getAdminDb().runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return false;
+    const grant = grantDocSchema.parse(snap.data());
+    if (grant.uid !== uid) return false;
+    if (grant.revokedAt === null) tx.update(ref, { revokedAt: Timestamp.fromDate(now) });
+    return true;
+  });
+}
+
+/**
+ * RFC 7009：client 以 access 或 refresh token 撤銷整個授權。client_id 必須與授權相符；
+ * token 不存在或不符一律當作成功（不洩漏 token 是否有效）。
+ */
+export async function revokeByToken(token: string, clientId: string, now: Date = new Date()): Promise<void> {
+  const db = getAdminDb();
+  const hash = sha256Hex(token);
+  for (const field of ["accessHash", "refreshHash"] as const) {
+    const found = await grants(db).where(field, "==", hash).limit(1).get();
+    const doc = found.docs[0];
+    if (doc === undefined) continue;
+    const grant = grantDocSchema.parse(doc.data());
+    if (grant.clientId === clientId && grant.revokedAt === null) await doc.ref.update({ revokedAt: Timestamp.fromDate(now) });
+    return;
+  }
+}
