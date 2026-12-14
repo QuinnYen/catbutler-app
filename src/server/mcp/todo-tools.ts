@@ -13,6 +13,7 @@ import {
   searchTodosInputSchema,
   todoListOutputSchema,
 } from "@/schemas/mcp";
+import { guarded, ok, toolError, type McpSession } from "@/server/mcp/session";
 import { isInTrash, toDetail, toSummary } from "@/server/mcp/todo-output";
 import { readLists, readTodo, readTodos, type ServerList } from "@/server/todos";
 
@@ -23,16 +24,10 @@ function listNameMap(lists: readonly ServerList[]): ReadonlyMap<string, string> 
   return new Map(lists.map((list) => [list.id, list.name]));
 }
 
-function ok<T extends Record<string, unknown>>(structured: T) {
-  return { content: [{ type: "text" as const, text: JSON.stringify(structured) }], structuredContent: structured };
-}
-
-function notFound() {
-  return { isError: true as const, content: [{ type: "text" as const, text: "找不到這筆待辦" }] };
-}
-
 /** 註冊唯讀的待辦 tools。每個 tool 都閉包在已驗證的 uid，參數裡沒有 uid。 */
-export function registerTodoReadTools(server: McpServer, uid: string): void {
+export function registerTodoReadTools(server: McpServer, session: McpSession): void {
+  const { uid } = session;
+  const read = <A extends unknown[], R>(handler: (...args: A) => Promise<R>) => guarded(session, "read", handler);
   server.registerTool(
     "get_today",
     {
@@ -41,7 +36,7 @@ export function registerTodoReadTools(server: McpServer, uid: string): void {
       outputSchema: getTodayOutputSchema,
       annotations: { readOnlyHint: true },
     },
-    async () => {
+    read(async () => {
       const [todos, lists] = await Promise.all([readTodos(uid), readLists(uid)]);
       const names = listNameMap(lists);
       const now = Date.now();
@@ -53,7 +48,7 @@ export function registerTodoReadTools(server: McpServer, uid: string): void {
         overdue: summarize(due.filter((todo) => todo.dueDate !== null && todo.dueDate < date)),
         today: summarize(due.filter((todo) => todo.dueDate === date)),
       });
-    },
+    }),
   );
 
   server.registerTool(
@@ -64,7 +59,7 @@ export function registerTodoReadTools(server: McpServer, uid: string): void {
       outputSchema: todoListOutputSchema,
       annotations: { readOnlyHint: true },
     },
-    async ({ view, listId, dueFrom, dueTo, limit }) => {
+    read(async ({ view, listId, dueFrom, dueTo, limit }) => {
       const [todos, lists] = await Promise.all([readTodos(uid), readLists(uid)]);
       const filter: ListFilter =
         listId === undefined ? { kind: "all" } : listId === "none" ? { kind: "inbox" } : { kind: "list", id: listId };
@@ -76,7 +71,7 @@ export function registerTodoReadTools(server: McpServer, uid: string): void {
       const names = listNameMap(lists);
       const now = Date.now();
       return ok({ todos: matched.slice(0, limit).map((todo) => toSummary(todo, names, now)), total: matched.length });
-    },
+    }),
   );
 
   server.registerTool(
@@ -87,13 +82,13 @@ export function registerTodoReadTools(server: McpServer, uid: string): void {
       outputSchema: todoListOutputSchema,
       annotations: { readOnlyHint: true },
     },
-    async ({ query, includeDone, limit }) => {
+    read(async ({ query, includeDone, limit }) => {
       const [todos, lists] = await Promise.all([readTodos(uid), readLists(uid)]);
       const names = listNameMap(lists);
       const matched = searchTodos(todos, query, names).filter((todo) => includeDone || !todo.done);
       const now = Date.now();
       return ok({ todos: matched.slice(0, limit).map((todo) => toSummary(todo, names, now)), total: matched.length });
-    },
+    }),
   );
 
   server.registerTool(
@@ -104,12 +99,12 @@ export function registerTodoReadTools(server: McpServer, uid: string): void {
       outputSchema: getTodoOutputSchema,
       annotations: { readOnlyHint: true },
     },
-    async ({ id }) => {
+    read(async ({ id }) => {
       const [todo, lists] = await Promise.all([readTodo(uid, id), readLists(uid)]);
       const now = Date.now();
-      if (todo === null || (todo.purgeAt !== null && !isInTrash(todo, now))) return notFound();
+      if (todo === null || (todo.purgeAt !== null && !isInTrash(todo, now))) return toolError("找不到這筆待辦");
       return ok({ todo: toDetail(todo, listNameMap(lists), now) });
-    },
+    }),
   );
 
   server.registerTool(
@@ -120,14 +115,14 @@ export function registerTodoReadTools(server: McpServer, uid: string): void {
       outputSchema: listCategoriesOutputSchema,
       annotations: { readOnlyHint: true },
     },
-    async () => {
+    read(async () => {
       const [todos, lists] = await Promise.all([readTodos(uid), readLists(uid)]);
       const open = new Map<string, number>();
       for (const todo of visibleTodos(todos, "all", { kind: "all" }, todayTaipei())) {
         if (todo.listId !== null) open.set(todo.listId, (open.get(todo.listId) ?? 0) + 1);
       }
       return ok({ categories: lists.map((list) => ({ id: list.id, name: list.name, openCount: open.get(list.id) ?? 0 })) });
-    },
+    }),
   );
 
   server.registerTool(
@@ -138,12 +133,12 @@ export function registerTodoReadTools(server: McpServer, uid: string): void {
       outputSchema: todoListOutputSchema,
       annotations: { readOnlyHint: true },
     },
-    async ({ limit }) => {
+    read(async ({ limit }) => {
       const [todos, lists] = await Promise.all([readTodos(uid), readLists(uid)]);
       const now = Date.now();
       const trashed = trashedTodos(todos, now);
       const names = listNameMap(lists);
       return ok({ todos: trashed.slice(0, limit).map((todo) => toSummary(todo, names, now)), total: trashed.length });
-    },
+    }),
   );
 }

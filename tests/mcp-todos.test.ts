@@ -1,16 +1,7 @@
-import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { POST as mcpPost } from "@/app/mcp/route";
 import { todayTaipei } from "@/lib/date";
-import { getAdminApp } from "@/lib/session";
-import { sha256Hex } from "@/server/oauth/crypto";
+import { ORIGIN, accessTokenFor, callTool, db, rpc, seedList, seedTodo, type ToolResult } from "./mcp-helpers";
 import { TOOL_SCOPES } from "@/server/mcp/tools";
-
-const ORIGIN = "https://catbutler.test";
-
-function db() {
-  return getFirestore(getAdminApp());
-}
 
 function shiftDate(date: string, days: number): string {
   const d = new Date(`${date}T00:00:00Z`);
@@ -21,104 +12,6 @@ function shiftDate(date: string, days: number): string {
 const today = todayTaipei();
 const yesterday = shiftDate(today, -1);
 const tomorrow = shiftDate(today, 1);
-
-interface SeedTodo {
-  title: string;
-  note?: string;
-  location?: string;
-  dueDate?: string | null;
-  dueTime?: string | null;
-  listId?: string | null;
-  done?: boolean;
-  purgeAt?: Date | null;
-  createdAt?: Date;
-}
-
-async function seedTodo(uid: string, id: string, todo: SeedTodo): Promise<void> {
-  const created = Timestamp.fromDate(todo.createdAt ?? new Date("2026-12-01T00:00:00Z"));
-  await db()
-    .collection("users")
-    .doc(uid)
-    .collection("todos")
-    .doc(id)
-    .set({
-      title: todo.title,
-      note: todo.note ?? "",
-      dueDate: todo.dueDate ?? null,
-      dueTime: todo.dueTime ?? null,
-      location: todo.location ?? "",
-      repeat: null,
-      reminders: [],
-      listId: todo.listId ?? null,
-      order: "",
-      purgeAt: todo.purgeAt === undefined || todo.purgeAt === null ? null : Timestamp.fromDate(todo.purgeAt),
-      done: todo.done ?? false,
-      doneAt: todo.done ? created : null,
-      createdAt: created,
-      updatedAt: created,
-    });
-}
-
-async function seedList(uid: string, id: string, name: string, createdAt: string): Promise<void> {
-  const t = Timestamp.fromDate(new Date(createdAt));
-  await db().collection("users").doc(uid).collection("lists").doc(id).set({ name, createdAt: t, updatedAt: t });
-}
-
-/** 直接寫入一筆授權紀錄，回傳可用的 access token（授權流程本身由 oauth-flow.test.ts 涵蓋）。 */
-async function accessTokenFor(uid: string): Promise<string> {
-  const token = `test-token-${uid}`;
-  const now = Date.now();
-  await db()
-    .collection("oauthGrants")
-    .doc(`grant-${uid}`)
-    .set({
-      uid,
-      clientId: "https://claude.ai/oauth/client-metadata.json",
-      clientHost: "claude.ai",
-      scopes: ["read"],
-      resource: `${ORIGIN}/mcp`,
-      createdAt: Timestamp.fromMillis(now),
-      lastUsedAt: Timestamp.fromMillis(now),
-      revokedAt: null,
-      accessHash: sha256Hex(token),
-      accessExpiresAt: Timestamp.fromMillis(now + 3600_000),
-      refreshHash: sha256Hex(`refresh-${uid}`),
-      prevRefreshHash: null,
-      refreshExpiresAt: Timestamp.fromMillis(now + 86_400_000),
-    });
-  return token;
-}
-
-interface ToolResult {
-  isError?: boolean;
-  structuredContent?: Record<string, unknown>;
-  content?: Array<{ text?: string }>;
-}
-
-async function rpc(token: string, body: Record<string, unknown>): Promise<{ result?: ToolResult & { tools?: Array<{ name: string; annotations?: { readOnlyHint?: boolean } }> }; error?: unknown }> {
-  const response = await mcpPost(
-    new Request(`${ORIGIN}/mcp`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        accept: "application/json, text/event-stream",
-        authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, ...body }),
-    }),
-  );
-  const text = await response.text();
-  const data = response.headers.get("content-type")?.includes("text/event-stream")
-    ? (text.split("\n").find((line) => line.startsWith("data:"))?.slice(5) ?? "")
-    : text;
-  return JSON.parse(data) as { result?: ToolResult; error?: unknown };
-}
-
-async function callTool(token: string, name: string, args: Record<string, unknown> = {}): Promise<ToolResult> {
-  const response = await rpc(token, { method: "tools/call", params: { name, arguments: args } });
-  if (response.result === undefined) return { isError: true, content: [{ text: JSON.stringify(response.error) }] };
-  return response.result;
-}
 
 function titles(result: ToolResult, key = "todos"): string[] {
   const list = result.structuredContent?.[key] as Array<{ title: string }> | undefined;
@@ -162,11 +55,13 @@ beforeEach(async () => {
 });
 
 describe("tools/list", () => {
-  it("註冊的 tools 與 scope 對照表一致，且唯讀 tools 都標 readOnlyHint", async () => {
+  it("註冊的 tools 與 scope 對照表一致，且read scope 的 tools 才標 readOnlyHint", async () => {
     const response = await rpc(alice, { method: "tools/list" });
     const tools = response.result?.tools ?? [];
     expect(tools.map((tool) => tool.name).sort()).toEqual(Object.keys(TOOL_SCOPES).sort());
-    expect(tools.every((tool) => tool.annotations?.readOnlyHint === true)).toBe(true);
+    for (const tool of tools) {
+      expect(tool.annotations?.readOnlyHint, tool.name).toBe(TOOL_SCOPES[tool.name as keyof typeof TOOL_SCOPES] === "read");
+    }
   });
 });
 

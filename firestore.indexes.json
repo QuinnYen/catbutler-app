@@ -8,6 +8,12 @@
       "indexes": []
     },
     {
+      "collectionGroup": "mcpActivity",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "oauthRequests",
       "fieldPath": "expiresAt",
       "ttl": true,

@@ -11,10 +11,10 @@ export const dynamic = "force-dynamic";
 
 const MAX_BODY_CHARS = 1_000_000;
 
-const authExtraSchema = z.object({ uid: z.string().min(1) });
+const authExtraSchema = z.object({ uid: z.string().min(1), grantId: z.string().min(1), clientHost: z.string().min(1) });
 
 /** 無狀態：每個請求建一個只屬於該使用者的 server，不保留 session。 */
-const handler = createMcpHandler((ctx) => buildMcpServer(authExtraSchema.parse(ctx.authInfo?.extra).uid));
+const handler = createMcpHandler((ctx) => buildMcpServer(authExtraSchema.parse(ctx.authInfo?.extra)));
 
 function toAuthInfo(grant: AccessGrant, token: string): AuthInfo {
   return {
@@ -22,7 +22,7 @@ function toAuthInfo(grant: AccessGrant, token: string): AuthInfo {
     clientId: grant.clientId,
     scopes: grant.scopes,
     resource: new URL(mcpResourceUrl()),
-    extra: { uid: grant.uid },
+    extra: { uid: grant.uid, grantId: grant.grantId, clientHost: new URL(grant.clientId).host },
   };
 }
 
@@ -61,7 +61,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const missing = missingScopes(body, grant.scopes);
-  if (missing !== null) return insufficientScopeResponse(missing);
+  if (missing !== null) return insufficientScopeResponse([...new Set([...grant.scopes, ...missing])]);
 
   const token = request.headers.get("authorization")?.slice("Bearer ".length) ?? "";
   const response = await handler.fetch(request, { authInfo: toAuthInfo(grant, token), parsedBody: body });

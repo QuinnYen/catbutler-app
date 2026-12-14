@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { dueDateSchema, reminderSchema, repeatSchema } from "@/schemas/todo-input";
+import { dueDateSchema, listInputSchema, reminderSchema, repeatSchema, todoFieldsSchema } from "@/schemas/todo-input";
 
 /** Firestore 文件 id（含 uid）。擋掉 "/" 與其他字元，避免路徑被改寫到別的集合。 */
 export const idSchema = z.string().regex(/^[A-Za-z0-9]{1,128}$/, "id 格式不正確");
@@ -79,3 +79,27 @@ export const getTodoInputSchema = z.object({ id: idSchema });
 export const listCategoriesInputSchema = z.object({});
 
 export const listTrashInputSchema = z.object({ limit: limitSchema(30) });
+
+// ── 寫入：輸出 ──
+
+export const categoryOutputSchema = z.object({
+  category: z.object({ id: idSchema, name: z.string() }),
+});
+
+// ── 寫入：輸入 ──
+
+/** 新增：欄位與 App 表單相同，除標題外都有預設值（空備註、無日期、無重複、無提醒、未分類）。 */
+export const createTodoInputSchema = todoFieldsSchema.partial().required({ title: true });
+
+/** 更新：只傳要改的欄位；null 代表清除（可為 null 的欄位）。伺服器合併現有內容後整份重新驗證。 */
+export const updateTodoInputSchema = todoFieldsSchema.partial().extend({ id: idSchema });
+
+export const setTodoDoneInputSchema = z.object({ id: idSchema, done: z.boolean() });
+
+export const trashTodoInputSchema = z.object({ id: idSchema });
+
+export const restoreTodoInputSchema = z.object({ id: idSchema });
+
+export const createCategoryInputSchema = listInputSchema;
+
+export const renameCategoryInputSchema = listInputSchema.extend({ id: idSchema });

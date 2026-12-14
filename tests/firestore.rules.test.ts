@@ -468,6 +468,9 @@ describe("預設拒絕", () => {
       await assertFails(getDocs(collection(db, name)));
       await assertFails(setDoc(doc(db, name, "x"), { uid: "alice" }));
     }
+    // MCP 的操作稽核在使用者底下，但連本人都不能讀寫。
+    await assertFails(getDocs(collection(db, "users", "alice", "mcpActivity")));
+    await assertFails(setDoc(doc(db, "users", "alice", "mcpActivity", "x"), { tool: "x" }));
     await assertFails(setDoc(doc(db, "publicTrips", "x"), { a: 1 }));
     await assertFails(setDoc(doc(db, "users", "alice", "secrets", "x"), { a: 1 }));
   });

@@ -1,7 +1,9 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { Scope } from "@/schemas/oauth";
+import { guarded, type McpSession } from "@/server/mcp/session";
 import { registerTodoReadTools } from "@/server/mcp/todo-tools";
+import { registerTodoWriteTools } from "@/server/mcp/todo-write-tools";
 import { getDisplayName } from "@/server/users";
 
 /**
@@ -16,6 +18,13 @@ export const TOOL_SCOPES = {
   get_todo: "read",
   list_categories: "read",
   list_trash: "read",
+  create_todo: "write",
+  update_todo: "write",
+  set_todo_done: "write",
+  trash_todo: "write",
+  restore_todo: "write",
+  create_category: "write",
+  rename_category: "write",
 } as const satisfies Record<string, Scope>;
 
 export type ToolName = keyof typeof TOOL_SCOPES;
@@ -27,7 +36,7 @@ export function isToolName(name: string): name is ToolName {
 const whoamiOutput = z.object({ displayName: z.string().nullable() });
 
 /** 為一個已驗證的使用者建立 MCP server；tool 都閉包在這個 uid，參數裡沒有 uid。 */
-export function buildMcpServer(uid: string): McpServer {
+export function buildMcpServer(session: McpSession): McpServer {
   const server = new McpServer({ name: "catbutler", version: "0.1.0" });
 
   server.registerTool(
@@ -37,16 +46,17 @@ export function buildMcpServer(uid: string): McpServer {
       outputSchema: whoamiOutput,
       annotations: { readOnlyHint: true },
     },
-    async () => {
-      const displayName = await getDisplayName(uid);
+    guarded(session, "read", async () => {
+      const displayName = await getDisplayName(session.uid);
       return {
         content: [{ type: "text", text: displayName === null ? "已連線（使用者未設定名稱）" : `已連線：${displayName}` }],
         structuredContent: { displayName },
       };
-    },
+    }),
   );
 
-  registerTodoReadTools(server, uid);
+  registerTodoReadTools(server, session);
+  registerTodoWriteTools(server, session);
 
   return server;
 }
