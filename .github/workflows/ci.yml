@@ -3,7 +3,13 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore: # 只改文件不跑 CI，也就不會部署
+      - "**/*.md"
+      - LICENSE
   pull_request:
+    paths-ignore:
+      - "**/*.md"
+      - LICENSE
 
 permissions:
   contents: read
