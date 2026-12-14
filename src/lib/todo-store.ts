@@ -16,15 +16,8 @@ import {
   type Unsubscribe,
 } from "firebase/firestore";
 import { listConverter, todoConverter } from "@/lib/converters";
-import type {
-  ListDoc,
-  ListInput,
-  Todo,
-  TodoDoc,
-  TodoInput,
-  TodoList,
-} from "@/schemas/todo";
-import { TRASH_DAYS } from "@/schemas/todo";
+import type { ListDoc, Todo, TodoDoc, TodoList } from "@/schemas/todo";
+import { type ListInput, TRASH_DAYS, type TodoInput } from "@/schemas/todo-input";
 
 /** Firestore 單一 batch 上限為 500 筆，這裡留餘裕。 */
 const BATCH_SIZE = 400;

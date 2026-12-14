@@ -5,12 +5,7 @@ import {
   type SnapshotOptions,
   type WithFieldValue,
 } from "firebase/firestore";
-import {
-  listDocSchema,
-  todoDocSchema,
-  type ListDoc,
-  type TodoDoc,
-} from "@/schemas/todo";
+import { type ListDoc, type TodoDoc, listDocSchema, todoDocSchema } from "@/schemas/todo";
 import {
   handleDocSchema,
   userDocSchema,

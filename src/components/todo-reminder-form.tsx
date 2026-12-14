@@ -6,13 +6,7 @@ import {
   monthDay,
   reminderFireAt,
 } from "@/lib/todo-format";
-import {
-  REMINDER_MAX,
-  REMINDER_UNITS,
-  isDayUnit,
-  type Reminder,
-  type ReminderUnit,
-} from "@/schemas/todo";
+import { REMINDER_MAX, REMINDER_UNITS, type Reminder, type ReminderUnit, isDayUnit } from "@/schemas/todo-input";
 
 interface TodoReminderFormProps {
   value: readonly Reminder[];

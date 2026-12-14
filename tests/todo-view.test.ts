@@ -10,7 +10,8 @@ import {
   visibleTodos,
   type ListFilter,
 } from "@/lib/todo-view";
-import { dueDateSchema, todoInputSchema, type Todo } from "@/schemas/todo";
+import type { Todo } from "@/schemas/todo";
+import { dueDateSchema, todoInputSchema } from "@/schemas/todo-input";
 
 function todo(id: string, overrides: Partial<Todo> = {}): Todo {
   return {

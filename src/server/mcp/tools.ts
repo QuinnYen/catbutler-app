@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { Scope } from "@/schemas/oauth";
+import { registerTodoReadTools } from "@/server/mcp/todo-tools";
 import { getDisplayName } from "@/server/users";
 
 /**
@@ -9,6 +10,12 @@ import { getDisplayName } from "@/server/users";
  */
 export const TOOL_SCOPES = {
   whoami: "read",
+  get_today: "read",
+  list_todos: "read",
+  search_todos: "read",
+  get_todo: "read",
+  list_categories: "read",
+  list_trash: "read",
 } as const satisfies Record<string, Scope>;
 
 export type ToolName = keyof typeof TOOL_SCOPES;
@@ -38,6 +45,8 @@ export function buildMcpServer(uid: string): McpServer {
       };
     },
   );
+
+  registerTodoReadTools(server, uid);
 
   return server;
 }

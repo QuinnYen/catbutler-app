@@ -34,7 +34,8 @@ import {
   trashTodo,
   updateTodo,
 } from "@/lib/todo-store";
-import { LIST_NAME_MAX, TODO_NOTE_MAX, TODO_ORDER_MAX, TODO_TITLE_MAX, type Todo, type TodoInput } from "@/schemas/todo";
+import type { Todo } from "@/schemas/todo";
+import { LIST_NAME_MAX, TODO_NOTE_MAX, TODO_ORDER_MAX, TODO_TITLE_MAX, type TodoInput } from "@/schemas/todo-input";
 import type { AppUser } from "@/schemas/user";
 
 let env: RulesTestEnvironment;

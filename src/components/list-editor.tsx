@@ -4,7 +4,8 @@ import { useState, type FormEvent } from "react";
 import { SheetBody, SheetFooter, SheetHeader } from "@/components/sheet";
 import { getDb } from "@/lib/firebase";
 import { createList, deleteList, renameList } from "@/lib/todo-store";
-import { LIST_NAME_MAX, listInputSchema, type TodoList } from "@/schemas/todo";
+import type { TodoList } from "@/schemas/todo";
+import { LIST_NAME_MAX, listInputSchema } from "@/schemas/todo-input";
 
 interface ListEditorProps {
   uid: string;

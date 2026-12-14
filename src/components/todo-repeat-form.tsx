@@ -10,12 +10,7 @@ import {
   repeatSummary,
   weekdayOf,
 } from "@/lib/todo-format";
-import {
-  REPEAT_FREQS,
-  type Repeat,
-  type RepeatEnd,
-  type RepeatFreq,
-} from "@/schemas/todo";
+import { REPEAT_FREQS, type Repeat, type RepeatEnd, type RepeatFreq } from "@/schemas/todo-input";
 
 interface TodoRepeatFormProps {
   value: Repeat | null;

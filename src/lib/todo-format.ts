@@ -1,10 +1,4 @@
-import {
-  isDayUnit,
-  type Reminder,
-  type ReminderUnit,
-  type Repeat,
-  type RepeatFreq,
-} from "@/schemas/todo";
+import { type Reminder, type ReminderUnit, type Repeat, type RepeatFreq, isDayUnit } from "@/schemas/todo-input";
 
 export const WEEKDAY_LABELS = ["日", "一", "二", "三", "四", "五", "六"] as const;
 

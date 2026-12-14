@@ -1,4 +1,22 @@
-import type { Todo } from "@/schemas/todo";
+/** 瀏覽器端與 Admin SDK 的 Timestamp 是不同類別，這裡只需要 toMillis()。 */
+interface TimestampLike {
+  toMillis(): number;
+}
+
+/** 篩選、搜尋、排序用到的欄位。瀏覽器端的 Todo 與伺服器端讀出的待辦都符合。 */
+export interface ViewableTodo {
+  title: string;
+  note: string;
+  location: string;
+  listId: string | null;
+  dueDate: string | null;
+  dueTime: string | null;
+  done: boolean;
+  doneAt: TimestampLike | null;
+  order: string;
+  purgeAt: TimestampLike | null;
+  createdAt: TimestampLike;
+}
 
 /** 排序方式：依日期（預設），或依使用者拖曳出來的順序。 */
 export type SortMode = "date" | "manual";
@@ -18,7 +36,7 @@ export type ListFilter =
   | { kind: "inbox" }
   | { kind: "list"; id: string };
 
-function matchesList(todo: Todo, filter: ListFilter): boolean {
+function matchesList(todo: ViewableTodo, filter: ListFilter): boolean {
   switch (filter.kind) {
     case "all":
       return true;
@@ -29,7 +47,7 @@ function matchesList(todo: Todo, filter: ListFilter): boolean {
   }
 }
 
-function matchesView(todo: Todo, view: TodoViewKey, today: string): boolean {
+function matchesView(todo: ViewableTodo, view: TodoViewKey, today: string): boolean {
   switch (view) {
     case "today":
       return !todo.done && todo.dueDate !== null && todo.dueDate <= today;
@@ -43,7 +61,7 @@ function matchesView(todo: Todo, view: TodoViewKey, today: string): boolean {
 }
 
 /** 未完成：到期日由近到遠（無到期日排後），同日依時間（無時間排後），再依建立時間；已完成：完成時間新到舊。 */
-function compareTodos(view: TodoViewKey, sort: SortMode = "date"): (a: Todo, b: Todo) => number {
+function compareTodos(view: TodoViewKey, sort: SortMode = "date"): (a: ViewableTodo, b: ViewableTodo) => number {
   if (view !== "done" && sort === "manual") return compareManual;
   if (view === "done") {
     return (a, b) => (b.doneAt?.toMillis() ?? 0) - (a.doneAt?.toMillis() ?? 0);
@@ -64,7 +82,7 @@ function compareTodos(view: TodoViewKey, sort: SortMode = "date"): (a: Todo, b: 
 }
 
 /** 手動排序：依 order；沒排過的（空字串）排在後面，再依建立時間。 */
-function compareManual(a: Todo, b: Todo): number {
+function compareManual(a: ViewableTodo, b: ViewableTodo): number {
   if (a.order !== b.order) {
     if (a.order === "") return 1;
     if (b.order === "") return -1;
@@ -73,17 +91,17 @@ function compareManual(a: Todo, b: Todo): number {
   return a.createdAt.toMillis() - b.createdAt.toMillis();
 }
 
-export function isTrashed(todo: Todo): boolean {
+export function isTrashed(todo: ViewableTodo): boolean {
   return todo.purgeAt !== null;
 }
 
-export function visibleTodos(
-  todos: readonly Todo[],
+export function visibleTodos<T extends ViewableTodo>(
+  todos: readonly T[],
   view: TodoViewKey,
   filter: ListFilter,
   today: string,
   sort: SortMode = "date",
-): Todo[] {
+): T[] {
   return todos
     .filter((todo) => !isTrashed(todo) && matchesList(todo, filter) && matchesView(todo, view, today))
     .sort(compareTodos(view, sort));
@@ -108,11 +126,11 @@ function normalize(text: string): string {
 }
 
 /** 搜尋：標題、備註、地點、分類名稱；含已完成，不含垃圾桶。未完成在前（依日期），已完成在後。 */
-export function searchTodos(
-  todos: readonly Todo[],
+export function searchTodos<T extends ViewableTodo>(
+  todos: readonly T[],
   queryText: string,
   listNames: ReadonlyMap<string, string>,
-): Todo[] {
+): T[] {
   const needle = normalize(queryText.trim());
   if (needle === "") return [];
   const byDate = compareTodos("all");
@@ -128,14 +146,14 @@ export function searchTodos(
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** 垃圾桶內容（最近刪除的在前）。TTL 最多晚一天才真正刪除，已過期的先隱藏。 */
-export function trashedTodos(todos: readonly Todo[], nowMs: number): Todo[] {
+export function trashedTodos<T extends ViewableTodo>(todos: readonly T[], nowMs: number): T[] {
   return todos
     .filter((todo) => todo.purgeAt !== null && todo.purgeAt.toMillis() > nowMs)
     .sort((a, b) => (b.purgeAt?.toMillis() ?? 0) - (a.purgeAt?.toMillis() ?? 0));
 }
 
 /** 垃圾桶項目還剩幾天（至少 1）。 */
-export function trashDaysLeft(todo: Todo, nowMs: number): number {
+export function trashDaysLeft(todo: ViewableTodo, nowMs: number): number {
   return Math.max(1, Math.ceil(((todo.purgeAt?.toMillis() ?? nowMs) - nowMs) / DAY_MS));
 }
 

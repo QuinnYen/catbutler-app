@@ -7,16 +7,8 @@ import { TodoRepeatForm } from "@/components/todo-repeat-form";
 import { getDb } from "@/lib/firebase";
 import { remindersSummary, repeatSummary } from "@/lib/todo-format";
 import { createTodo, trashTodo, updateTodo } from "@/lib/todo-store";
-import {
-  TODO_LOCATION_MAX,
-  TODO_NOTE_MAX,
-  TODO_TITLE_MAX,
-  todoInputSchema,
-  type Reminder,
-  type Repeat,
-  type Todo,
-  type TodoList,
-} from "@/schemas/todo";
+import type { Todo, TodoList } from "@/schemas/todo";
+import { type Reminder, type Repeat, TODO_LOCATION_MAX, TODO_NOTE_MAX, TODO_TITLE_MAX, todoInputSchema } from "@/schemas/todo-input";
 
 /** 新增時的起始值（例如在「今天」檢視新增，日期預設今天）。 */
 export interface TodoDefaults {

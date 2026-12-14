@@ -6,7 +6,7 @@ import {
   remindersSummary,
   repeatSummary,
 } from "@/lib/todo-format";
-import { todoInputSchema, type Repeat } from "@/schemas/todo";
+import { type Repeat, todoInputSchema } from "@/schemas/todo-input";
 
 const baseRepeat: Repeat = {
   freq: "week",

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { getDb } from "@/lib/firebase";
 import { deleteTodo, emptyTrash, restoreTodo } from "@/lib/todo-store";
 import { trashDaysLeft, trashedTodos } from "@/lib/todo-view";
-import { TRASH_DAYS, type Todo } from "@/schemas/todo";
+import type { Todo } from "@/schemas/todo";
+import { TRASH_DAYS } from "@/schemas/todo-input";
 
 interface TrashViewProps {
   uid: string;
