@@ -220,15 +220,6 @@ export function TodoBoard({ uid }: TodoBoardProps) {
             <>
               <MenuItem
                 onSelect={() => {
-                  writeSortMode(sortMode === "manual" ? "date" : "manual");
-                  close();
-                }}
-              >
-                <SortIcon />
-                {sortMode === "manual" ? "改回日期排序" : "手動排序"}
-              </MenuItem>
-              <MenuItem
-                onSelect={() => {
                   setScreen("trash");
                   close();
                 }}
@@ -377,16 +368,18 @@ export function TodoBoard({ uid }: TodoBoardProps) {
                 </>
               )}
             </PopoverMenu>
-            {sortMode === "manual" ? (
-              <button
-                type="button"
-                onClick={() => writeSortMode("date")}
-                className="ml-auto flex min-h-11 items-center gap-1.5 rounded-full border-[3px] border-foreground bg-lemon px-3 text-xs font-bold"
-              >
-                <SortIcon size={14} />
-                手動排序中
-              </button>
-            ) : null}
+            <button
+              type="button"
+              aria-label={sortMode === "manual" ? "手動排序中，點一下改回日期排序" : "日期排序，點一下改為手動排序"}
+              aria-pressed={sortMode === "manual"}
+              title={sortMode === "manual" ? "手動排序（拖曳右側三槓）" : "日期排序"}
+              onClick={() => writeSortMode(sortMode === "manual" ? "date" : "manual")}
+              className={`ml-auto flex size-11 shrink-0 items-center justify-center rounded-xl border-[3px] border-foreground shadow-[3px_3px_0_var(--foreground)] ${
+                sortMode === "manual" ? "bg-lemon" : "bg-white"
+              }`}
+            >
+              <SortIcon />
+            </button>
           </div>
 
           {shown.length === 0 ? (
