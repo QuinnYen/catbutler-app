@@ -226,6 +226,11 @@ describe("/oauth/authorize", () => {
     expect(response.headers.get("x-frame-options")).toBe("DENY");
   });
 
+  it("同意頁的 Referrer-Policy 要讓同站表單帶出 Origin", async () => {
+    const response = await authorizeGet(nextRequest(authorizeUrl()));
+    expect(response.headers.get("referrer-policy")).toBe("same-origin");
+  });
+
   it("拒絕時帶 access_denied 回到客戶端", async () => {
     const requestId = await startAuthorization();
     const response = await submitConsent(requestId, { decision: "deny" });

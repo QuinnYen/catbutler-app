@@ -32,7 +32,8 @@ function page(title: string, body: string): Response {
       "cache-control": "no-store",
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
-      "referrer-policy": "no-referrer",
+      // 不可用 no-referrer：Chrome 在 no-referrer 下送出同站表單時 Origin 會變成 "null"，POST 的來源檢查就會失敗。
+      "referrer-policy": "same-origin",
     },
   });
 }
