@@ -7,7 +7,7 @@ export const SESSION_COOKIE_NAME = "__session";
 /** session cookie 效期（Firebase 允許 5 分鐘到 14 天）。 */
 export const SESSION_MAX_AGE_MS = 5 * 24 * 60 * 60 * 1000;
 
-function getAdminApp(): App {
+export function getAdminApp(): App {
   // App Hosting 執行環境提供預設憑證與專案 ID。
   return getApps().length > 0 ? getApp() : initializeApp({ credential: applicationDefault() });
 }

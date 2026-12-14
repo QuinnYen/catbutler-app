@@ -5,3 +5,14 @@ runConfig:
   minInstances: 0
   maxInstances: 2
   concurrency: 80
+env:
+  # OAuth issuer 與 MCP resource 的對外網址；換網域時改這裡，Claude 端需重新連線。
+  - variable: APP_ORIGIN
+    value: https://catbutler-app--catbutler-app.asia-east1.hosted.app
+    availability:
+      - RUNTIME
+  # 允許使用 Client ID Metadata Document 的應用程式主機（逗號分隔）。
+  - variable: OAUTH_ALLOWED_CLIENT_HOSTS
+    value: claude.ai
+    availability:
+      - RUNTIME

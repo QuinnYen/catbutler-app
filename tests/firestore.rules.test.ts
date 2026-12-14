@@ -461,6 +461,12 @@ describe("預設拒絕", () => {
   it("未列入規則的集合不能讀寫", async () => {
     const db = dbOf("alice");
     await assertFails(getDoc(doc(db, "oauthClients", "x")));
+    // OAuth 的授權請求、授權碼與授權紀錄只有伺服器（Admin SDK）能存取。
+    for (const name of ["oauthRequests", "oauthCodes", "oauthGrants"]) {
+      await assertFails(getDoc(doc(db, name, "x")));
+      await assertFails(getDocs(collection(db, name)));
+      await assertFails(setDoc(doc(db, name, "x"), { uid: "alice" }));
+    }
     await assertFails(setDoc(doc(db, "publicTrips", "x"), { a: 1 }));
     await assertFails(setDoc(doc(db, "users", "alice", "secrets", "x"), { a: 1 }));
   });

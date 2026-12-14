@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/auth-provider";
+import { safeNext } from "@/lib/safe-next";
 
 export function SignInCard() {
   const { signInWithGoogle } = useAuth();
@@ -13,6 +14,12 @@ export function SignInCard() {
     setError(null);
     try {
       await signInWithGoogle();
+      // OAuth 授權流程帶來的 next 是路由處理器，要整頁導向，不能走客戶端路由。
+      const next = safeNext(new URLSearchParams(window.location.search).get("next"));
+      if (next !== null) {
+        window.location.assign(next);
+        return;
+      }
       router.replace("/app");
     } catch {
       setError("登入失敗，請再試一次");
