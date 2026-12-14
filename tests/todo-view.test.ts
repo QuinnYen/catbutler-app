@@ -1,7 +1,15 @@
 import { Timestamp } from "firebase/firestore";
 import { describe, expect, it } from "vitest";
 import { todayTaipei } from "@/lib/date";
-import { dueLabel, visibleTodos, type ListFilter } from "@/lib/todo-view";
+import {
+  dueLabel,
+  reorderedOrders,
+  searchTodos,
+  trashDaysLeft,
+  trashedTodos,
+  visibleTodos,
+  type ListFilter,
+} from "@/lib/todo-view";
 import { dueDateSchema, todoInputSchema, type Todo } from "@/schemas/todo";
 
 function todo(id: string, overrides: Partial<Todo> = {}): Todo {
@@ -14,6 +22,8 @@ function todo(id: string, overrides: Partial<Todo> = {}): Todo {
     location: "",
     repeat: null,
     reminders: [],
+    order: "",
+    purgeAt: null,
     listId: null,
     done: false,
     doneAt: null,
@@ -118,5 +128,71 @@ describe("schema", () => {
     const base = { note: "", dueDate: null, dueTime: null, location: "", repeat: null, reminders: [], listId: null };
     expect(todoInputSchema.parse({ ...base, title: "  買貓砂 " }).title).toBe("買貓砂");
     expect(todoInputSchema.safeParse({ ...base, title: "   " }).success).toBe(false);
+  });
+});
+
+describe("手動排序", () => {
+  const list = [
+    todo("新的", { dueDate: "2026-12-01", createdAt: Timestamp.fromMillis(3000) }),
+    todo("B", { dueDate: "2026-12-30", order: "000002" }),
+    todo("A", { dueDate: "2026-12-31", order: "000001" }),
+  ];
+
+  it("依 order，沒排過的排在最後", () => {
+    expect(visibleTodos(list, "all", ALL, today, "manual").map((t) => t.id)).toEqual(["A", "B", "新的"]);
+    expect(visibleTodos(list, "all", ALL, today, "date").map((t) => t.id)).toEqual(["新的", "B", "A"]);
+  });
+
+  it("只回傳順序有變的待辦", () => {
+    const current = new Map([["A", "000001"], ["B", "000002"], ["C", ""]]);
+    expect(reorderedOrders(["A", "B", "C"], current)).toEqual([{ id: "C", order: "000003" }]);
+    expect(reorderedOrders(["B", "A", "C"], current)).toEqual([
+      { id: "B", order: "000001" },
+      { id: "A", order: "000002" },
+      { id: "C", order: "000003" },
+    ]);
+  });
+});
+
+describe("垃圾桶", () => {
+  const now = Date.parse("2026-12-14T00:00:00Z");
+  const day = 24 * 60 * 60 * 1000;
+  const items = [
+    todo("正常"),
+    todo("剛刪", { purgeAt: Timestamp.fromMillis(now + 30 * day) }),
+    todo("快到期", { purgeAt: Timestamp.fromMillis(now + 2 * day - 1000) }),
+    todo("已過期", { purgeAt: Timestamp.fromMillis(now - 1000) }),
+  ];
+
+  it("一般檢視不含垃圾桶，垃圾桶最近刪除的在前並隱藏已過期的", () => {
+    expect(visibleTodos(items, "all", ALL, today).map((t) => t.id)).toEqual(["正常"]);
+    expect(trashedTodos(items, now).map((t) => t.id)).toEqual(["剛刪", "快到期"]);
+  });
+
+  it("還剩天數至少 1", () => {
+    expect(trashDaysLeft(items[1] as Todo, now)).toBe(30);
+    expect(trashDaysLeft(items[2] as Todo, now)).toBe(2);
+    expect(trashDaysLeft(todo("x", { purgeAt: Timestamp.fromMillis(now + 1000) }), now)).toBe(1);
+  });
+});
+
+describe("searchTodos", () => {
+  const names = new Map([["l1", "健康"]]);
+  const items = [
+    todo("預約洗牙", { listId: "l1", dueDate: "2026-12-20" }),
+    todo("買 ＡＢＣ 貓砂", { location: "全聯" }),
+    todo("洗牙後追蹤", { done: true, doneAt: Timestamp.fromMillis(5000) }),
+    todo("洗牙收據", { purgeAt: Timestamp.fromMillis(Date.now() + 1000) }),
+  ];
+
+  it("比對標題、備註、地點、分類名稱，含已完成、不含垃圾桶，已完成排後面", () => {
+    expect(searchTodos(items, "洗牙", names).map((t) => t.id)).toEqual(["預約洗牙", "洗牙後追蹤"]);
+    expect(searchTodos(items, "健康", names).map((t) => t.id)).toEqual(["預約洗牙"]);
+    expect(searchTodos(items, "全聯", names).map((t) => t.id)).toEqual(["買 ＡＢＣ 貓砂"]);
+  });
+
+  it("全形半形與大小寫視為相同，空白關鍵字沒有結果", () => {
+    expect(searchTodos(items, "abc", names)).toHaveLength(1);
+    expect(searchTodos(items, "  ", names)).toHaveLength(0);
   });
 });

@@ -20,17 +20,21 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { RESERVED_HANDLES } from "@/schemas/handle";
 import { HandleTakenError, claimHandle, ensureUserDoc } from "@/lib/user-store";
 import {
-  clearDoneTodos,
   createList,
   createTodo,
   deleteList,
   deleteTodo,
+  emptyTrash,
   renameList,
+  restoreTodo,
+  setTodoOrders,
   setTodoDone,
   subscribeTodos,
+  trashDoneTodos,
+  trashTodo,
   updateTodo,
 } from "@/lib/todo-store";
-import { LIST_NAME_MAX, TODO_NOTE_MAX, TODO_TITLE_MAX, type Todo, type TodoInput } from "@/schemas/todo";
+import { LIST_NAME_MAX, TODO_NOTE_MAX, TODO_ORDER_MAX, TODO_TITLE_MAX, type Todo, type TodoInput } from "@/schemas/todo";
 import type { AppUser } from "@/schemas/user";
 
 let env: RulesTestEnvironment;
@@ -233,6 +237,11 @@ async function todosOf(uid: string): Promise<Array<{ id: string; listId: unknown
   return snap.docs.map((d) => ({ id: d.id, listId: d.data().listId, done: d.data().done }));
 }
 
+async function purgeAtOf(uid: string): Promise<Array<{ id: string; trashed: boolean }>> {
+  const snap = await getDocs(collection(dbOf(uid), "users", uid, "todos"));
+  return snap.docs.map((d) => ({ id: d.id, trashed: d.data().purgeAt != null }));
+}
+
 describe("todos", () => {
   it("本人可新增、修改、完成、刪除", async () => {
     const db = dbOf("alice");
@@ -327,7 +336,7 @@ describe("todos", () => {
     expect(todos[0]?.createdAt.toMillis()).toBeGreaterThan(0);
   });
 
-  it("清除已完成只刪已完成的", async () => {
+  it("清除已完成只把已完成的丟進垃圾桶，不是永久刪除", async () => {
     const db = dbOf("alice");
     await createTodo(db, "alice", baseTodo);
     await createTodo(db, "alice", { ...baseTodo, title: "已做完" });
@@ -336,9 +345,79 @@ describe("todos", () => {
     if (!first) throw new Error("沒有建立成功");
     await setTodoDone(db, "alice", first.id, true);
     const stop = await watchTodos(db, "alice");
-    await clearDoneTodos(db, "alice");
+    await trashDoneTodos(db, "alice");
     stop();
-    expect(await todosOf("alice")).toHaveLength(1);
+    const after = await purgeAtOf("alice");
+    expect(after).toHaveLength(2);
+    expect(after.filter((t) => t.trashed).map((t) => t.id)).toEqual([first.id]);
+  });
+
+  it("丟進垃圾桶、還原、永久刪除", async () => {
+    const db = dbOf("alice");
+    await createTodo(db, "alice", baseTodo);
+    const [todo] = await todosOf("alice");
+    if (!todo) throw new Error("沒有建立成功");
+    await assertSucceeds(trashTodo(db, "alice", todo.id));
+    expect((await purgeAtOf("alice"))[0]?.trashed).toBe(true);
+    await assertSucceeds(restoreTodo(db, "alice", todo.id));
+    expect((await purgeAtOf("alice"))[0]?.trashed).toBe(false);
+    await assertSucceeds(trashTodo(db, "alice", todo.id));
+    await assertSucceeds(deleteTodo(db, "alice", todo.id));
+    expect(await todosOf("alice")).toHaveLength(0);
+  });
+
+  it("別人不能替我丟進垃圾桶或還原", async () => {
+    await createTodo(dbOf("alice"), "alice", baseTodo);
+    const [todo] = await todosOf("alice");
+    if (!todo) throw new Error("沒有建立成功");
+    await assertFails(trashTodo(dbOf("bob"), "alice", todo.id));
+    await assertFails(restoreTodo(dbOf("bob"), "alice", todo.id));
+  });
+
+  it("purgeAt 必須約為現在加 30 天", async () => {
+    const col = collection(dbOf("alice"), "users", "alice", "todos");
+    const inDays = (days: number) => Timestamp.fromMillis(Date.now() + days * 86_400_000);
+    await assertSucceeds(setDoc(doc(col, "ok"), rawTodo({ purgeAt: inDays(30) })));
+    await assertFails(setDoc(doc(col, "short"), rawTodo({ purgeAt: inDays(1) })));
+    await assertFails(setDoc(doc(col, "long"), rawTodo({ purgeAt: inDays(40) })));
+    await assertFails(setDoc(doc(col, "type"), rawTodo({ purgeAt: "someday" })));
+  });
+
+  it("order 只能是不超過上限的字串，可批次寫入", async () => {
+    const db = dbOf("alice");
+    await createTodo(db, "alice", baseTodo);
+    await createTodo(db, "alice", { ...baseTodo, title: "第二個" });
+    const todos = await todosOf("alice");
+    await assertSucceeds(setTodoOrders(db, "alice", todos.map((t, i) => ({ id: t.id, order: String(i + 1).padStart(6, "0") }))));
+    const id = todos[0]?.id ?? "";
+    await assertFails(updateDoc(doc(db, "users", "alice", "todos", id), { order: "x".repeat(TODO_ORDER_MAX + 1), updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(db, "users", "alice", "todos", id), { order: 5, updatedAt: serverTimestamp() }));
+  });
+
+  it("沒有 order、purgeAt 的舊文件仍可修改與丟進垃圾桶", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const legacy = rawTodo({ createdAt: Timestamp.fromMillis(1000), updatedAt: Timestamp.fromMillis(1000) });
+      await setDoc(doc(ctx.firestore(), "users", "alice", "todos", "legacy"), legacy);
+    });
+    const db = dbOf("alice");
+    await assertSucceeds(updateTodo(db, "alice", "legacy", { ...baseTodo, title: "改過" }));
+    await assertSucceeds(trashTodo(db, "alice", "legacy"));
+  });
+
+  it("清空垃圾桶只永久刪除垃圾桶裡的", async () => {
+    const db = dbOf("alice");
+    await createTodo(db, "alice", baseTodo);
+    await createTodo(db, "alice", { ...baseTodo, title: "要丟" });
+    const todos = await todosOf("alice");
+    const target = todos[0];
+    if (!target) throw new Error("沒有建立成功");
+    await trashTodo(db, "alice", target.id);
+    const stop = await watchTodos(db, "alice");
+    await emptyTrash(db, "alice");
+    stop();
+    const left = await todosOf("alice");
+    expect(left).toHaveLength(1);
+    expect(left[0]?.id).not.toBe(target.id);
   });
 });
 

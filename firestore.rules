@@ -55,6 +55,14 @@ service cloud.firestore {
     }
 
     // 規則無法逐筆檢查 reminders 的內容，只擋型別與筆數；完整驗證在 src/schemas/todo.ts。
+    // 垃圾桶：purgeAt 為 null 代表正常；有值時必須約為「現在 + 30 天」（容許客戶端時鐘誤差一天）。
+    function validPurgeAt(v) {
+      return v == null || (
+        v is timestamp
+        && v >= request.time + duration.value(29, 'd')
+        && v <= request.time + duration.value(31, 'd')
+      );
+    }
     function validReminders(v) {
       return v is list && v.size() <= 5;
     }
@@ -74,7 +82,8 @@ service cloud.firestore {
     }
 
     function todoValid(d) {
-      return d.keys().hasOnly(['title', 'note', 'dueDate', 'dueTime', 'location', 'repeat', 'reminders', 'listId', 'done', 'doneAt', 'createdAt', 'updatedAt'])
+      // order、purgeAt 是後加的欄位，舊文件沒有，所以可有可無。
+      return d.keys().hasOnly(['title', 'note', 'dueDate', 'dueTime', 'location', 'repeat', 'reminders', 'order', 'purgeAt', 'listId', 'done', 'doneAt', 'createdAt', 'updatedAt'])
         && d.keys().hasAll(['title', 'note', 'dueDate', 'dueTime', 'location', 'repeat', 'reminders', 'listId', 'done', 'doneAt', 'createdAt', 'updatedAt'])
         && d.title is string && d.title.size() >= 1 && d.title.size() <= 200
         && d.note is string && d.note.size() <= 2000
@@ -83,6 +92,8 @@ service cloud.firestore {
         && d.location is string && d.location.size() <= 100
         && validRepeat(d.repeat)
         && validReminders(d.reminders)
+        && d.get('order', '') is string && d.get('order', '').size() <= 16
+        && validPurgeAt(d.get('purgeAt', null))
         && (d.listId == null || (d.listId is string && d.listId.size() >= 1 && d.listId.size() <= 128))
         && d.done is bool
         && (d.done ? d.doneAt is timestamp : d.doneAt == null)

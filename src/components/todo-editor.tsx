@@ -6,7 +6,7 @@ import { TodoReminderForm } from "@/components/todo-reminder-form";
 import { TodoRepeatForm } from "@/components/todo-repeat-form";
 import { getDb } from "@/lib/firebase";
 import { remindersSummary, repeatSummary } from "@/lib/todo-format";
-import { createTodo, deleteTodo, updateTodo } from "@/lib/todo-store";
+import { createTodo, trashTodo, updateTodo } from "@/lib/todo-store";
 import {
   TODO_LOCATION_MAX,
   TODO_NOTE_MAX,
@@ -54,7 +54,6 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone, onFail }: TodoE
   const [repeat, setRepeat] = useState<Repeat | null>(todo?.repeat ?? null);
   const [reminders, setReminders] = useState<Reminder[]>(todo?.reminders ?? []);
   const [error, setError] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   function changeDueDate(next: string | null) {
     setDueDate(next);
@@ -91,7 +90,7 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone, onFail }: TodoE
 
   function handleDelete() {
     if (!todo) return;
-    deleteTodo(getDb(), uid, todo.id).catch(() => onFail("刪除失敗，已還原，請再試一次"));
+    trashTodo(getDb(), uid, todo.id).catch(() => onFail("刪除失敗，已還原，請再試一次"));
     onDone();
   }
 
@@ -224,12 +223,10 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone, onFail }: TodoE
         {todo ? (
           <button
             type="button"
-            onClick={confirmDelete ? handleDelete : () => setConfirmDelete(true)}
-            className={`min-h-11 rounded-xl px-2 text-sm font-black ${
-              confirmDelete ? "bg-red-700 text-white" : "text-red-700"
-            }`}
+            onClick={handleDelete}
+            className="min-h-11 rounded-xl px-2 text-sm font-black text-red-700"
           >
-            {confirmDelete ? "確定刪除？" : "刪除"}
+            刪除
           </button>
         ) : null}
         <span className="flex-1" />

@@ -7,6 +7,10 @@ export const TODO_NOTE_MAX = 2000;
 export const TODO_LOCATION_MAX = 100;
 export const REMINDER_MAX = 5;
 export const LIST_NAME_MAX = 50;
+/** 手動排序用的順序字串長度上限。 */
+export const TODO_ORDER_MAX = 16;
+/** 垃圾桶保留天數；purgeAt = 刪除時間 + 這麼多天，由 Firestore TTL 到期自動永久刪除。 */
+export const TRASH_DAYS = 30;
 
 const timestampSchema = z.instanceof(Timestamp);
 
@@ -94,13 +98,17 @@ export type TodoInput = z.infer<typeof todoInputSchema>;
 
 /**
  * `users/{uid}/todos/{todoId}` 文件。
- * dueTime、location、repeat、reminders 是後加的欄位，之前寫入的文件沒有，讀取時補預設值。
+ * dueTime、location、repeat、reminders、order、purgeAt 是後加的欄位，之前寫入的文件沒有，讀取時補預設值。
+ * order：手動排序的順序字串（空字串代表尚未排過，排在已排序的後面）。
+ * purgeAt：不為 null 代表在垃圾桶，值是到期自動永久刪除的時間。
  */
 export const todoDocSchema = todoFieldsSchema.extend({
   dueTime: timeSchema.nullable().default(null),
   location: z.string().default(""),
   repeat: repeatSchema.nullable().default(null),
   reminders: z.array(reminderSchema).default([]),
+  order: z.string().max(TODO_ORDER_MAX).default(""),
+  purgeAt: timestampSchema.nullable().default(null),
   done: z.boolean(),
   doneAt: timestampSchema.nullable(),
   createdAt: timestampSchema,
