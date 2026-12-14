@@ -1,0 +1,43 @@
+"use client";
+
+import { useAuth } from "@/components/auth-provider";
+
+interface HomeCardProps {
+  title: string;
+  description: string;
+}
+
+function HomeCard({ title, description }: HomeCardProps) {
+  return (
+    <section className="rounded-2xl border border-foreground/10 p-4">
+      <h2 className="font-semibold">{title}</h2>
+      <p className="mt-1 text-sm opacity-70">{description}</p>
+    </section>
+  );
+}
+
+export function HomeView() {
+  const { user, signOut } = useAuth();
+
+  return (
+    <div className="safe-px safe-pt safe-pb mx-auto min-h-dvh max-w-4xl">
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="text-xl font-bold">CatButler 貓管家</h1>
+        <button
+          type="button"
+          onClick={signOut}
+          className="min-h-11 rounded-xl border border-foreground/20 px-3 text-sm"
+        >
+          登出
+        </button>
+      </header>
+      <p className="mt-4">哈囉，{user?.displayName ?? user?.email}</p>
+      <div className="mt-6 grid gap-4 md:grid-cols-2">
+        <HomeCard title="待辦清單" description="即將推出" />
+        <HomeCard title="每日項目" description="即將推出" />
+        <HomeCard title="旅程規劃" description="即將推出" />
+        <HomeCard title="制縣等級" description="即將推出" />
+      </div>
+    </div>
+  );
+}

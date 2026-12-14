@@ -1,0 +1,7 @@
+# Firebase App Hosting 設定。FIREBASE_WEBAPP_CONFIG 由平台自動提供，不需手動設定。
+runConfig:
+  cpu: 1
+  memoryMiB: 512
+  minInstances: 0
+  maxInstances: 2
+  concurrency: 80
