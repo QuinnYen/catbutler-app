@@ -26,13 +26,14 @@ interface RowActions {
   today: string;
   onToggle: (todo: Todo) => void;
   onOpen: (todo: Todo) => void;
+  onToggleImportant: (todo: Todo) => void;
 }
 
 interface SortableRowProps extends RowActions {
   todo: Todo;
 }
 
-function SortableRow({ todo, listNames, today, onToggle, onOpen }: SortableRowProps) {
+function SortableRow({ todo, listNames, today, onToggle, onOpen, onToggleImportant }: SortableRowProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
     useSortable({ id: todo.id });
   return (
@@ -42,6 +43,7 @@ function SortableRow({ todo, listNames, today, onToggle, onOpen }: SortableRowPr
       today={today}
       onToggle={onToggle}
       onOpen={onOpen}
+      onToggleImportant={onToggleImportant}
       rowRef={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       dragging={isDragging}

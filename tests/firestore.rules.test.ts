@@ -220,6 +220,7 @@ const baseTodo: TodoInput = {
   repeat: null,
   reminders: [],
   listId: null,
+  important: false,
 };
 
 function rawTodo(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -393,6 +394,14 @@ describe("todos", () => {
     const id = todos[0]?.id ?? "";
     await assertFails(updateDoc(doc(db, "users", "alice", "todos", id), { order: "x".repeat(TODO_ORDER_MAX + 1), updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(db, "users", "alice", "todos", id), { order: 5, updatedAt: serverTimestamp() }));
+  });
+
+  it("important 只能是布林；沒有 important 的舊文件仍可修改", async () => {
+    const db = dbOf("alice");
+    await assertSucceeds(setDoc(doc(db, "users", "alice", "todos", "heart"), rawTodo({ important: true })));
+    await assertFails(setDoc(doc(db, "users", "alice", "todos", "bad"), rawTodo({ important: "yes" })));
+    await assertSucceeds(updateDoc(doc(db, "users", "alice", "todos", "heart"), { important: false, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(db, "users", "alice", "todos", "heart"), { important: 1, updatedAt: serverTimestamp() }));
   });
 
   it("沒有 order、purgeAt 的舊文件仍可修改與丟進垃圾桶", async () => {

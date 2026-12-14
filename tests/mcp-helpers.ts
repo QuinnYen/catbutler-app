@@ -18,6 +18,7 @@ export interface SeedTodo {
   listId?: string | null;
   done?: boolean;
   purgeAt?: Date | null;
+  important?: boolean;
   createdAt?: Date;
 }
 
@@ -37,6 +38,7 @@ export async function seedTodo(uid: string, id: string, todo: SeedTodo): Promise
       repeat: null,
       reminders: [],
       listId: todo.listId ?? null,
+      important: todo.important ?? false,
       order: "",
       purgeAt: todo.purgeAt === undefined || todo.purgeAt === null ? null : Timestamp.fromDate(todo.purgeAt),
       done: todo.done ?? false,

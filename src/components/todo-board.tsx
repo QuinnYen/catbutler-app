@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { BroomIcon, MoreIcon, SearchIcon, SortIcon, TrashIcon } from "@/components/icons";
-import { ListEditor } from "@/components/list-editor";
+import { BroomIcon, FolderIcon, MoreIcon, SearchIcon, SortIcon, TrashIcon } from "@/components/icons";
 import { MenuItem, PopoverMenu } from "@/components/popover-menu";
 import { Sheet } from "@/components/sheet";
 import { SortableTodoList } from "@/components/sortable-todo-list";
@@ -16,6 +16,7 @@ import { getDb } from "@/lib/firebase";
 import { readSortMode, subscribeSortMode, writeSortMode } from "@/lib/sort-pref";
 import {
   setTodoDone,
+  setTodoImportant,
   setTodoOrders,
   subscribeLists,
   subscribeTodos,
@@ -37,16 +38,15 @@ interface TodoBoardProps {
   uid: string;
 }
 
-type ListSheetState = { mode: "new" } | { mode: "edit"; id: string };
 /** 待辦彈窗：新增，或編輯指定的待辦。 */
 type TodoSheetState = { mode: "new" } | { mode: "edit"; id: string };
 /** 主畫面、垃圾桶、搜尋三種畫面。 */
 type Screen = "main" | "trash" | "search";
 
 const EMPTY_TEXT: Record<TodoViewKey, string> = {
-  today: "今天沒有要做的事",
-  upcoming: "沒有設定日期的待辦",
   all: "還沒有待辦，按「新增」寫下第一件事",
+  today: "今天沒有要做的事",
+  important: "還沒有標記重要的待辦，點卡片上的愛心",
   done: "還沒有完成的待辦",
 };
 
@@ -65,6 +65,7 @@ function sameFilter(a: ListFilter, b: ListFilter): boolean {
 }
 
 export function TodoBoard({ uid }: TodoBoardProps) {
+  const router = useRouter();
   const [todos, setTodos] = useState<Todo[] | null>(null);
   const [lists, setLists] = useState<TodoList[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -72,7 +73,6 @@ export function TodoBoard({ uid }: TodoBoardProps) {
   const [view, setView] = useState<TodoViewKey>("today");
   const [selectedFilter, setSelectedFilter] = useState<ListFilter>({ kind: "all" });
   const [todoSheet, setTodoSheet] = useState<TodoSheetState | null>(null);
-  const [listSheet, setListSheet] = useState<ListSheetState | null>(null);
   const [screen, setScreen] = useState<Screen>("main");
   const [query, setQuery] = useState("");
   const sortMode = useSyncExternalStore<SortMode>(subscribeSortMode, readSortMode, () => "date");
@@ -116,13 +116,17 @@ export function TodoBoard({ uid }: TodoBoardProps) {
   const editingTodo =
     todoSheet?.mode === "edit" ? (todos?.find((todo) => todo.id === todoSheet.id) ?? null) : null;
   const todoSheetOpen = todoSheet?.mode === "new" || (todoSheet?.mode === "edit" && editingTodo !== null);
-  const editingList =
-    listSheet?.mode === "edit" ? (lists?.find((list) => list.id === listSheet.id) ?? null) : null;
-  const listSheetOpen = listSheet?.mode === "new" || (listSheet?.mode === "edit" && editingList !== null);
 
   function handleToggle(todo: Todo) {
     setActionError(null);
     setTodoDone(getDb(), uid, todo.id, !todo.done).catch(() =>
+      setActionError("更新失敗，已還原，請再試一次"),
+    );
+  }
+
+  function handleToggleImportant(todo: Todo) {
+    setActionError(null);
+    setTodoImportant(getDb(), uid, todo.id, !todo.important).catch(() =>
       setActionError("更新失敗，已還原，請再試一次"),
     );
   }
@@ -153,6 +157,7 @@ export function TodoBoard({ uid }: TodoBoardProps) {
         today={today}
         onToggle={handleToggle}
         onOpen={handleOpen}
+        onToggleImportant={handleToggleImportant}
       />
     );
   }
@@ -231,6 +236,15 @@ export function TodoBoard({ uid }: TodoBoardProps) {
                     {trashCount}
                   </span>
                 ) : null}
+              </MenuItem>
+              <MenuItem
+                onSelect={() => {
+                  router.push("/app/todos/categories");
+                  close();
+                }}
+              >
+                <FolderIcon />
+                管理分類
               </MenuItem>
               <MenuItem
                 danger
@@ -347,24 +361,6 @@ export function TodoBoard({ uid }: TodoBoardProps) {
                         <span className="truncate">{list.name}</span>
                       </MenuItem>
                     ))}
-                  {filter.kind === "list" ? (
-                    <MenuItem
-                      onSelect={() => {
-                        setListSheet({ mode: "edit", id: filter.id });
-                        close();
-                      }}
-                    >
-                      編輯「{filterLabel(filter, lists)}」
-                    </MenuItem>
-                  ) : null}
-                  <MenuItem
-                    onSelect={() => {
-                      setListSheet({ mode: "new" });
-                      close();
-                    }}
-                  >
-                    ＋ 新增分類
-                  </MenuItem>
                 </>
               )}
             </PopoverMenu>
@@ -391,6 +387,7 @@ export function TodoBoard({ uid }: TodoBoardProps) {
               today={today}
               onToggle={handleToggle}
               onOpen={handleOpen}
+              onToggleImportant={handleToggleImportant}
               onReorder={handleReorder}
             />
           ) : (
@@ -420,27 +417,12 @@ export function TodoBoard({ uid }: TodoBoardProps) {
               uid={uid}
               todo={editingTodo}
               defaults={{
-                dueDate: view === "today" ? today : null,
+                dueDate: today,
                 listId: filter.kind === "list" ? filter.id : null,
               }}
               lists={lists ?? []}
               onDone={() => setTodoSheet(null)}
               onFail={setActionError}
-            />
-          ) : null}
-        </Sheet>
-
-        <Sheet open={listSheetOpen} title="分類" onClose={() => setListSheet(null)}>
-          {listSheetOpen ? (
-            <ListEditor
-              key={editingList?.id ?? "new"}
-              uid={uid}
-              list={editingList}
-              onFail={setActionError}
-              onDone={(createdId) => {
-                setListSheet(null);
-                if (createdId) setSelectedFilter({ kind: "list", id: createdId });
-              }}
             />
           ) : null}
         </Sheet>

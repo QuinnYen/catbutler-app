@@ -127,6 +127,7 @@ const TODO_DEFAULTS: TodoInput = {
   repeat: null,
   reminders: [],
   listId: null,
+  important: false,
 };
 
 export async function createTodo(uid: string, args: CreateTodoArgs, audit: AuditContext): Promise<ServerTodo> {

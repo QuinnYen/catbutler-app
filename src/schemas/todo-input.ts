@@ -76,6 +76,8 @@ export const todoFieldsSchema = z.object({
   reminders: z.array(reminderSchema).max(REMINDER_MAX, `提醒最多 ${REMINDER_MAX} 筆`),
   /** 分類。null 代表未分類（收件匣）。 */
   listId: z.string().min(1).nullable(),
+  /** 重要（愛心）。 */
+  important: z.boolean(),
 });
 
 /** 表單與（日後）MCP 參數共用：使用者可以輸入的待辦欄位。 */
@@ -102,7 +104,7 @@ export type ListInput = z.infer<typeof listInputSchema>;
 /**
  * `users/{uid}/todos/{todoId}` 文件的 schema。時間欄位的類別由呼叫端帶入：
  * 瀏覽器端用 firebase/firestore 的 Timestamp，伺服器端用 firebase-admin 的 Timestamp，兩者是不同類別。
- * dueTime、location、repeat、reminders、order、purgeAt 是後加的欄位，之前寫入的文件沒有，讀取時補預設值。
+ * dueTime、location、repeat、reminders、important、order、purgeAt 是後加的欄位，之前寫入的文件沒有，讀取時補預設值。
  * order：手動排序的順序字串（空字串代表尚未排過，排在已排序的後面）。
  * purgeAt：不為 null 代表在垃圾桶，值是到期自動永久刪除的時間。
  */
@@ -112,6 +114,7 @@ export function createTodoDocSchema<T extends z.ZodType>(timestamp: T) {
     location: z.string().default(""),
     repeat: repeatSchema.nullable().default(null),
     reminders: z.array(reminderSchema).default([]),
+    important: z.boolean().default(false),
     order: z.string().max(TODO_ORDER_MAX).default(""),
     purgeAt: timestamp.nullable().default(null),
     done: z.boolean(),

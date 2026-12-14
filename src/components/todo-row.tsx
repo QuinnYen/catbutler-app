@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode, Ref } from "react";
+import { HeartIcon } from "@/components/icons";
 import { repeatSummary } from "@/lib/todo-format";
 import { dueLabel, type DueTone } from "@/lib/todo-view";
 import type { Todo } from "@/schemas/todo";
@@ -17,6 +18,7 @@ interface TodoRowProps {
   today: string;
   onToggle: (todo: Todo) => void;
   onOpen: (todo: Todo) => void;
+  onToggleImportant: (todo: Todo) => void;
   /** 右側的拖曳把手（手動排序時才有）。 */
   grip?: ReactNode;
   rowRef?: Ref<HTMLLIElement>;
@@ -25,7 +27,7 @@ interface TodoRowProps {
 }
 
 /** 一張待辦卡片。 */
-export function TodoRow({ todo, listName, today, onToggle, onOpen, grip, rowRef, style, dragging = false }: TodoRowProps) {
+export function TodoRow({ todo, listName, today, onToggle, onOpen, onToggleImportant, grip, rowRef, style, dragging = false }: TodoRowProps) {
   const due = todo.dueDate ? dueLabel(todo.dueDate, today) : null;
   return (
     <li
@@ -73,6 +75,15 @@ export function TodoRow({ todo, listName, today, onToggle, onOpen, grip, rowRef,
           </span>
         ) : null}
         {todo.location ? <span className="mt-0.5 block text-xs opacity-75">{todo.location}</span> : null}
+      </button>
+      <button
+        type="button"
+        aria-label={todo.important ? "取消重要" : "標為重要"}
+        aria-pressed={todo.important}
+        onClick={() => onToggleImportant(todo)}
+        className={`flex size-11 shrink-0 items-center justify-center ${todo.important ? "text-pink-500" : ""}`}
+      >
+        <HeartIcon filled={todo.important} />
       </button>
       {grip}
     </li>

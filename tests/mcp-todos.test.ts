@@ -81,6 +81,12 @@ describe("list_todos", () => {
     expect(result.structuredContent?.total).toBe(5);
   });
 
+  it("view=important 只回已標記重要的未完成", async () => {
+    await seedTodo("alice", "imp1", { title: "重要的事", important: true });
+    await seedTodo("alice", "imp2", { title: "重要但完成了", important: true, done: true });
+    expect(titles(await callTool(alice, "list_todos", { view: "important" }))).toEqual(["重要的事"]);
+  });
+
   it("view=done 只回已完成", async () => {
     expect(titles(await callTool(alice, "list_todos", { view: "done" }))).toEqual(["已完成的事"]);
   });

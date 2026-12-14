@@ -42,7 +42,7 @@ export function registerTodoWriteTools(server: McpServer, session: McpSession): 
   server.registerTool(
     "create_todo",
     {
-      description: `新增一筆待辦。除標題外都可省略；日期 YYYY-MM-DD、時間 HH:mm（Asia/Taipei）。設定時間、重複或提醒前必須先有日期；分鐘或小時的提醒必須有時間。listId 用 list_categories 取得。${DATA_NOTICE}`,
+      description: `新增一筆待辦。除標題外都可省略；日期 YYYY-MM-DD、時間 HH:mm（Asia/Taipei）。設定時間、重複或提醒前必須先有日期；分鐘或小時的提醒必須有時間。listId 用 list_categories 取得。important: true 代表標記為重要（愛心）。${DATA_NOTICE}`,
       inputSchema: createTodoInputSchema,
       outputSchema: getTodoOutputSchema,
       annotations: { readOnlyHint: false, destructiveHint: false },

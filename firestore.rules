@@ -82,8 +82,8 @@ service cloud.firestore {
     }
 
     function todoValid(d) {
-      // order、purgeAt 是後加的欄位，舊文件沒有，所以可有可無。
-      return d.keys().hasOnly(['title', 'note', 'dueDate', 'dueTime', 'location', 'repeat', 'reminders', 'order', 'purgeAt', 'listId', 'done', 'doneAt', 'createdAt', 'updatedAt'])
+      // important、order、purgeAt 是後加的欄位，舊文件沒有，所以可有可無。
+      return d.keys().hasOnly(['title', 'note', 'dueDate', 'dueTime', 'location', 'repeat', 'reminders', 'important', 'order', 'purgeAt', 'listId', 'done', 'doneAt', 'createdAt', 'updatedAt'])
         && d.keys().hasAll(['title', 'note', 'dueDate', 'dueTime', 'location', 'repeat', 'reminders', 'listId', 'done', 'doneAt', 'createdAt', 'updatedAt'])
         && d.title is string && d.title.size() >= 1 && d.title.size() <= 200
         && d.note is string && d.note.size() <= 2000
@@ -92,6 +92,7 @@ service cloud.firestore {
         && d.location is string && d.location.size() <= 100
         && validRepeat(d.repeat)
         && validReminders(d.reminders)
+        && d.get('important', false) is bool
         && d.get('order', '') is string && d.get('order', '').size() <= 16
         && validPurgeAt(d.get('purgeAt', null))
         && (d.listId == null || (d.listId is string && d.listId.size() >= 1 && d.listId.size() <= 128))

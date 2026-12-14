@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { HeartIcon } from "@/components/icons";
 import { SheetBody, SheetFooter, SheetHeader } from "@/components/sheet";
 import { TodoReminderForm } from "@/components/todo-reminder-form";
 import { TodoRepeatForm } from "@/components/todo-repeat-form";
@@ -10,9 +11,9 @@ import { createTodo, trashTodo, updateTodo } from "@/lib/todo-store";
 import type { Todo, TodoList } from "@/schemas/todo";
 import { type Reminder, type Repeat, TODO_LOCATION_MAX, TODO_NOTE_MAX, TODO_TITLE_MAX, todoInputSchema } from "@/schemas/todo-input";
 
-/** 新增時的起始值（例如在「今天」檢視新增，日期預設今天）。 */
+/** 新增時的起始值：日期一律今天，分類跟著目前選的分類篩選。 */
 export interface TodoDefaults {
-  dueDate: string | null;
+  dueDate: string;
   listId: string | null;
 }
 
@@ -45,6 +46,7 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone, onFail }: TodoE
   const [listId, setListId] = useState<string | null>(todo ? todo.listId : defaults.listId);
   const [repeat, setRepeat] = useState<Repeat | null>(todo?.repeat ?? null);
   const [reminders, setReminders] = useState<Reminder[]>(todo?.reminders ?? []);
+  const [important, setImportant] = useState(todo?.important ?? false);
   const [error, setError] = useState<string | null>(null);
 
   function changeDueDate(next: string | null) {
@@ -68,6 +70,7 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone, onFail }: TodoE
       repeat,
       reminders,
       listId,
+      important,
     });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "格式不正確");
@@ -121,7 +124,23 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone, onFail }: TodoE
 
   return (
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-col">
-      <SheetHeader title={todo ? "編輯待辦" : "新增待辦"} onClose={onDone} />
+      <SheetHeader
+        title={todo ? "編輯待辦" : "新增待辦"}
+        onClose={onDone}
+        actions={
+          <button
+            type="button"
+            aria-label={important ? "取消重要" : "標為重要"}
+            aria-pressed={important}
+            onClick={() => setImportant(!important)}
+            className={`flex size-9 shrink-0 items-center justify-center rounded-xl border-[3px] border-foreground ${
+              important ? "bg-pink-200 text-pink-500" : "bg-white"
+            }`}
+          >
+            <HeartIcon size={18} filled={important} />
+          </button>
+        }
+      />
       <SheetBody>
         <label className="block">
           <span className={labelClass}>標題</span>

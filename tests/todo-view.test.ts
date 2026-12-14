@@ -26,6 +26,7 @@ function todo(id: string, overrides: Partial<Todo> = {}): Todo {
     order: "",
     purgeAt: null,
     listId: null,
+    important: false,
     done: false,
     doneAt: null,
     createdAt: Timestamp.fromMillis(1000),
@@ -58,12 +59,14 @@ describe("visibleTodos", () => {
     expect(visibleTodos(todos, "today", ALL, today).map((t) => t.id)).toEqual(["逾期", "今天"]);
   });
 
-  it("即將是所有有到期日的未完成，由近到遠", () => {
-    expect(visibleTodos(todos, "upcoming", ALL, today).map((t) => t.id)).toEqual([
-      "逾期",
-      "今天",
-      "下週",
-    ]);
+  it("重要只列已標記且未完成的待辦，依日期排序", () => {
+    const marked = [
+      todo("甲", { important: true, dueDate: "2026-12-20" }),
+      todo("乙", { important: true, dueDate: "2026-12-15" }),
+      todo("丙", { important: true, done: true }),
+      todo("丁"),
+    ];
+    expect(visibleTodos(marked, "important", ALL, today).map((t) => t.id)).toEqual(["乙", "甲"]);
   });
 
   it("全部是未完成，無到期日排最後", () => {
@@ -126,7 +129,7 @@ describe("schema", () => {
   });
 
   it("標題會去除空白，空標題不通過", () => {
-    const base = { note: "", dueDate: null, dueTime: null, location: "", repeat: null, reminders: [], listId: null };
+    const base = { note: "", dueDate: null, dueTime: null, location: "", repeat: null, reminders: [], listId: null, important: false };
     expect(todoInputSchema.parse({ ...base, title: "  買貓砂 " }).title).toBe("買貓砂");
     expect(todoInputSchema.safeParse({ ...base, title: "   " }).success).toBe(false);
   });

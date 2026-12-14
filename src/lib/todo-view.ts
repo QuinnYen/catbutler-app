@@ -9,6 +9,7 @@ export interface ViewableTodo {
   note: string;
   location: string;
   listId: string | null;
+  important: boolean;
   dueDate: string | null;
   dueTime: string | null;
   done: boolean;
@@ -21,12 +22,12 @@ export interface ViewableTodo {
 /** 排序方式：依日期（預設），或依使用者拖曳出來的順序。 */
 export type SortMode = "date" | "manual";
 
-export type TodoViewKey = "today" | "upcoming" | "all" | "done";
+export type TodoViewKey = "all" | "today" | "important" | "done";
 
 export const TODO_VIEWS: ReadonlyArray<{ key: TodoViewKey; label: string }> = [
-  { key: "today", label: "今天" },
-  { key: "upcoming", label: "即將" },
   { key: "all", label: "全部" },
+  { key: "today", label: "今天" },
+  { key: "important", label: "重要" },
   { key: "done", label: "已完成" },
 ];
 
@@ -51,8 +52,8 @@ function matchesView(todo: ViewableTodo, view: TodoViewKey, today: string): bool
   switch (view) {
     case "today":
       return !todo.done && todo.dueDate !== null && todo.dueDate <= today;
-    case "upcoming":
-      return !todo.done && todo.dueDate !== null;
+    case "important":
+      return !todo.done && todo.important;
     case "all":
       return !todo.done;
     case "done":

@@ -54,7 +54,7 @@ export function registerTodoReadTools(server: McpServer, session: McpSession): v
   server.registerTool(
     "list_todos",
     {
-      description: `列出待辦（不含垃圾桶）。view：today 今天與逾期、upcoming 有到期日的未完成、all 全部未完成（預設）、done 已完成。listId 可指定分類，"none" 為未分類。清單中的備註只有前 120 字，完整內容用 get_todo。${DATA_NOTICE}`,
+      description: `列出待辦（不含垃圾桶）。view：all 全部未完成（預設）、today 今天與逾期、important 已標記重要的未完成、done 已完成。listId 可指定分類，"none" 為未分類。清單中的備註只有前 120 字，完整內容用 get_todo。${DATA_NOTICE}`,
       inputSchema: listTodosInputSchema,
       outputSchema: todoListOutputSchema,
       annotations: { readOnlyHint: true },

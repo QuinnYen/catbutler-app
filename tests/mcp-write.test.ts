@@ -11,6 +11,7 @@ interface Detail {
   dueTime: string | null;
   listId: string | null;
   listName: string | null;
+  important: boolean;
   done: boolean;
   doneAt: string | null;
   inTrash: boolean;
@@ -89,9 +90,16 @@ describe("create_todo", () => {
     expect(todo).toMatchObject({ title: "買牛奶", note: "", dueDate: null, listId: null, done: false, inTrash: false });
     const raw = await rawTodo("alice", todo.id);
     expect(Object.keys(raw ?? {}).sort()).toEqual(
-      ["createdAt", "done", "doneAt", "dueDate", "dueTime", "listId", "location", "note", "order", "purgeAt", "reminders", "repeat", "title", "updatedAt"],
+      ["createdAt", "done", "doneAt", "dueDate", "dueTime", "important", "listId", "location", "note", "order", "purgeAt", "reminders", "repeat", "title", "updatedAt"],
     );
-    expect(raw).toMatchObject({ order: "", purgeAt: null, doneAt: null, repeat: null });
+    expect(raw).toMatchObject({ important: false, order: "", purgeAt: null, doneAt: null, repeat: null });
+  });
+
+  it("可標記與取消重要", async () => {
+    const created = todoOf(await callTool(alice, "create_todo", { title: "交報告", important: true }));
+    expect(created.important).toBe(true);
+    const cleared = todoOf(await callTool(alice, "update_todo", { id: created.id, important: false }));
+    expect(cleared.important).toBe(false);
   });
 
   it("可設定日期、時間、提醒與分類", async () => {

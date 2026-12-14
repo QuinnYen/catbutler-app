@@ -68,7 +68,7 @@ describe("提醒", () => {
 describe("todoInputSchema", () => {
   const base = {
     title: "買貓砂", note: "", dueDate: "2026-12-14", dueTime: null, location: "",
-    repeat: null, reminders: [], listId: null,
+    repeat: null, reminders: [], listId: null, important: false,
   };
   it("基本待辦通過", () => {
     expect(todoInputSchema.safeParse(base).success).toBe(true);

@@ -42,9 +42,11 @@ interface SheetHeaderProps {
   onBack?: () => void;
   /** 有值時右邊顯示關閉鈕。 */
   onClose?: () => void;
+  /** 標題與關閉鈕之間的額外按鈕。 */
+  actions?: ReactNode;
 }
 
-export function SheetHeader({ title, onBack, onClose }: SheetHeaderProps) {
+export function SheetHeader({ title, onBack, onClose, actions }: SheetHeaderProps) {
   const iconButton =
     "flex size-9 shrink-0 items-center justify-center rounded-xl border-[3px] border-foreground text-lg font-black leading-none";
   return (
@@ -55,6 +57,7 @@ export function SheetHeader({ title, onBack, onClose }: SheetHeaderProps) {
         </button>
       ) : null}
       <h2 className="flex-1 text-lg font-black">{title}</h2>
+      {actions}
       {onClose ? (
         <button type="button" aria-label="關閉" onClick={onClose} className={`${iconButton} bg-lemon`}>
           ×

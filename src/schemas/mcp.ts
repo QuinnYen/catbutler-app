@@ -23,6 +23,7 @@ export const todoSummarySchema = z.object({
   reminders: z.array(reminderSchema),
   listId: z.string().nullable(),
   listName: z.string().nullable(),
+  important: z.boolean(),
   done: z.boolean(),
   doneAt: z.string().nullable(),
   createdAt: z.string(),
@@ -60,7 +61,7 @@ export const listCategoriesOutputSchema = z.object({
 export const getTodayInputSchema = z.object({});
 
 export const listTodosInputSchema = z.object({
-  view: z.enum(["today", "upcoming", "all", "done"]).default("all"),
+  view: z.enum(["all", "today", "important", "done"]).default("all"),
   /** 分類 id；"none" 代表未分類。省略代表全部分類。 */
   listId: z.union([idSchema, z.literal("none")]).optional(),
   dueFrom: dueDateSchema.optional(),
@@ -88,7 +89,7 @@ export const categoryOutputSchema = z.object({
 
 // ── 寫入：輸入 ──
 
-/** 新增：欄位與 App 表單相同，除標題外都有預設值（空備註、無日期、無重複、無提醒、未分類）。 */
+/** 新增：欄位與 App 表單相同，除標題外都有預設值（空備註、無日期、無重複、無提醒、未分類、不重要）。 */
 export const createTodoInputSchema = todoFieldsSchema.partial().required({ title: true });
 
 /** 更新：只傳要改的欄位；null 代表清除（可為 null 的欄位）。伺服器合併現有內容後整份重新驗證。 */

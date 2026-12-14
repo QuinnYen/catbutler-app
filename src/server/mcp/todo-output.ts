@@ -22,6 +22,7 @@ export function toSummary(todo: ServerTodo, listNames: ReadonlyMap<string, strin
     repeat: todo.repeat,
     reminders: todo.reminders,
     listId: todo.listId,
+    important: todo.important,
     listName: todo.listId === null ? null : (listNames.get(todo.listId) ?? null),
     done: todo.done,
     doneAt: todo.doneAt === null ? null : iso(todo.doneAt),

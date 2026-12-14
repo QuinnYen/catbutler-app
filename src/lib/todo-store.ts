@@ -85,6 +85,18 @@ export function updateTodo(
   });
 }
 
+export function setTodoImportant(
+  db: Firestore,
+  uid: string,
+  id: string,
+  important: boolean,
+): Promise<void> {
+  return updateDoc(doc(db, "users", uid, "todos", id), {
+    important,
+    updatedAt: serverTimestamp(),
+  });
+}
+
 export function setTodoDone(
   db: Firestore,
   uid: string,
