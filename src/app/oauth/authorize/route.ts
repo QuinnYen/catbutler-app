@@ -29,21 +29,38 @@ function redirectToClient(redirectUri: string, params: Record<string, string | n
   return redirect(url.toString());
 }
 
+/** 授權請求被拒時留下原因（不含任何 token），方便在 Cloud Logging 排查連線失敗。 */
+function reject(message: string, detail: Record<string, unknown>, status = 400): Response {
+  console.warn("oauth authorize rejected", { message, ...detail });
+  return errorPage(message, status);
+}
+
 /** 驗證授權請求並顯示同意頁；沒登入先去 /login。驗證不過一律顯示錯誤頁，不導向 redirect_uri。 */
 export async function GET(request: NextRequest): Promise<Response> {
   const parsed = authorizeQuerySchema.safeParse(Object.fromEntries(request.nextUrl.searchParams));
-  if (!parsed.success) return errorPage("授權請求的參數不完整或格式不正確");
+  if (!parsed.success) {
+    return reject("授權請求的參數不完整或格式不正確", {
+      invalid: parsed.error.issues.map((issue) => issue.path.join(".")),
+      clientId: request.nextUrl.searchParams.get("client_id"),
+    });
+  }
   const query = parsed.data;
 
   try {
     const clientHost = validateClientIdUrl(query.client_id);
     const metadata = await fetchClientMetadata(query.client_id);
     if (!redirectUriMatches(query.redirect_uri, metadata.redirect_uris)) {
-      return errorPage("redirect_uri 與應用程式登記的不符");
+      return reject("redirect_uri 與應用程式登記的不符", {
+        clientId: query.client_id,
+        redirectUri: query.redirect_uri,
+        registered: metadata.redirect_uris,
+      });
     }
-    if (query.resource !== mcpResourceUrl()) return errorPage("resource 不是這個服務的 MCP 端點");
+    if (query.resource !== mcpResourceUrl()) {
+      return reject("resource 不是這個服務的 MCP 端點", { resource: query.resource, expected: mcpResourceUrl() });
+    }
     const scopes = parseRequestedScopes(query.scope);
-    if (scopes.length === 0) return errorPage("要求的權限不支援");
+    if (scopes.length === 0) return reject("要求的權限不支援", { scope: query.scope });
 
     const session = await verifySessionCookie(request.cookies.get(SESSION_COOKIE_NAME)?.value);
     if (session === null) {
@@ -69,7 +86,9 @@ export async function GET(request: NextRequest): Promise<Response> {
       scopes,
     });
   } catch (error) {
-    if (error instanceof OAuthError) return errorPage(error.description, error.status);
+    if (error instanceof OAuthError) {
+      return reject(error.description, { clientId: query.client_id, redirectUri: query.redirect_uri }, error.status);
+    }
     console.error("oauth authorize failed", error);
     return errorPage("伺服器發生錯誤，請稍後再試", 500);
   }
