@@ -1,7 +1,5 @@
 import { applicationDefault, getApp, getApps, initializeApp, type App } from "firebase-admin/app";
 import { getAuth, type Auth } from "firebase-admin/auth";
-import { cookies } from "next/headers";
-import { cache } from "react";
 
 /** App Hosting（Firebase Hosting CDN）只會把名為 __session 的 cookie 傳到後端。 */
 export const SESSION_COOKIE_NAME = "__session";
@@ -22,13 +20,8 @@ export interface SessionUser {
   uid: string;
 }
 
-/**
- * 讀取 __session 並驗證，回傳登入者；沒有 cookie 或驗證失敗回傳 null。
- * 同一個請求內只驗證一次。
- */
-export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
-  const store = await cookies();
-  const cookie = store.get(SESSION_COOKIE_NAME)?.value;
+/** 驗證 __session cookie 的值；沒有 cookie 或驗證失敗回傳 null。 */
+export async function verifySessionCookie(cookie: string | undefined): Promise<SessionUser | null> {
   if (!cookie) return null;
   try {
     const decoded = await getAdminAuth().verifySessionCookie(cookie);
@@ -36,4 +29,4 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   } catch {
     return null;
   }
-});
+}
