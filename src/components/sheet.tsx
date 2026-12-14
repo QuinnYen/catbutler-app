@@ -1,18 +1,18 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 interface SheetProps {
   open: boolean;
+  /** 給輔助工具讀的名稱；畫面上的標題由內容的 SheetHeader 負責。 */
   title: string;
   onClose: () => void;
   children: ReactNode;
 }
 
-/** 手機從底部滑出、桌機置中的對話框；同一個元件，只靠斷點調整位置。 */
+/** 置中的對話框。內容用 SheetHeader、SheetBody、SheetFooter 排成「標題、可捲動內容、按鈕列」。 */
 export function Sheet({ open, title, onClose, children }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
@@ -24,21 +24,58 @@ export function Sheet({ open, title, onClose, children }: SheetProps) {
   return (
     <dialog
       ref={ref}
-      aria-labelledby={titleId}
+      aria-label={title}
       onClose={onClose}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="m-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-2xl border-0 bg-background p-0 text-foreground backdrop:bg-black/40 md:m-auto md:max-w-lg md:rounded-2xl"
+      className="m-auto w-[calc(100%-1.5rem)] max-w-md overflow-hidden rounded-3xl border-[3px] border-foreground bg-white p-0 text-foreground shadow-[8px_8px_0_var(--foreground)] backdrop:bg-black/50"
     >
-      {open ? (
-        <div className="safe-px safe-pb pt-4">
-          <h2 id={titleId} className="mb-3 text-lg font-bold">
-            {title}
-          </h2>
-          {children}
-        </div>
-      ) : null}
+      {open ? <div className="flex max-h-[calc(100dvh-3rem)] flex-col">{children}</div> : null}
     </dialog>
+  );
+}
+
+interface SheetHeaderProps {
+  title: string;
+  /** 有值時左邊顯示返回鈕（子畫面）。 */
+  onBack?: () => void;
+  /** 有值時右邊顯示關閉鈕。 */
+  onClose?: () => void;
+}
+
+export function SheetHeader({ title, onBack, onClose }: SheetHeaderProps) {
+  const iconButton =
+    "flex size-9 shrink-0 items-center justify-center rounded-xl border-[3px] border-foreground text-lg font-black leading-none";
+  return (
+    <header className="flex shrink-0 items-center gap-2 px-4 pb-1 pt-3">
+      {onBack ? (
+        <button type="button" aria-label="返回" onClick={onBack} className={`${iconButton} bg-white`}>
+          ‹
+        </button>
+      ) : null}
+      <h2 className="flex-1 text-lg font-black">{title}</h2>
+      {onClose ? (
+        <button type="button" aria-label="關閉" onClick={onClose} className={`${iconButton} bg-lemon`}>
+          ×
+        </button>
+      ) : null}
+    </header>
+  );
+}
+
+interface SheetPartProps {
+  children: ReactNode;
+}
+
+export function SheetBody({ children }: SheetPartProps) {
+  return <div className="grid min-h-0 content-start gap-3 overflow-y-auto px-4 pb-3 pt-1">{children}</div>;
+}
+
+export function SheetFooter({ children }: SheetPartProps) {
+  return (
+    <footer className="flex shrink-0 items-center gap-2 border-t-[3px] border-foreground bg-white px-4 py-3">
+      {children}
+    </footer>
   );
 }

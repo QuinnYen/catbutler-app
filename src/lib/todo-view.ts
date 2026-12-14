@@ -39,7 +39,7 @@ function matchesView(todo: Todo, view: TodoViewKey, today: string): boolean {
   }
 }
 
-/** 未完成：到期日由近到遠（無到期日排後），同日依建立時間；已完成：完成時間新到舊。 */
+/** 未完成：到期日由近到遠（無到期日排後），同日依時間（無時間排後），再依建立時間；已完成：完成時間新到舊。 */
 function compareTodos(view: TodoViewKey): (a: Todo, b: Todo) => number {
   if (view === "done") {
     return (a, b) => (b.doneAt?.toMillis() ?? 0) - (a.doneAt?.toMillis() ?? 0);
@@ -49,6 +49,11 @@ function compareTodos(view: TodoViewKey): (a: Todo, b: Todo) => number {
       if (a.dueDate === null) return 1;
       if (b.dueDate === null) return -1;
       return a.dueDate < b.dueDate ? -1 : 1;
+    }
+    if (a.dueTime !== b.dueTime) {
+      if (a.dueTime === null) return 1;
+      if (b.dueTime === null) return -1;
+      return a.dueTime < b.dueTime ? -1 : 1;
     }
     return a.createdAt.toMillis() - b.createdAt.toMillis();
   };

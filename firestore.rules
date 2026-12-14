@@ -50,12 +50,39 @@ service cloud.firestore {
       return v == null || (v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
     }
 
+    function validTime(v) {
+      return v == null || (v is string && v.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$'));
+    }
+
+    // 規則無法逐筆檢查 reminders 的內容，只擋型別與筆數；完整驗證在 src/schemas/todo.ts。
+    function validReminders(v) {
+      return v is list && v.size() <= 5;
+    }
+
+    function validRepeat(v) {
+      return v == null || (
+        v is map
+        && v.keys().hasOnly(['freq', 'interval', 'weekdays', 'monthMode', 'end'])
+        && v.keys().hasAll(['freq', 'interval', 'weekdays', 'monthMode', 'end'])
+        && v.freq in ['day', 'week', 'month', 'year']
+        && v.interval is int && v.interval >= 1 && v.interval <= 999
+        && v.weekdays is list && v.weekdays.size() <= 7
+        && v.monthMode in ['date', 'nth']
+        && v.end is map
+        && v.end.type in ['never', 'count', 'until']
+      );
+    }
+
     function todoValid(d) {
-      return d.keys().hasOnly(['title', 'note', 'dueDate', 'listId', 'done', 'doneAt', 'createdAt', 'updatedAt'])
-        && d.keys().hasAll(['title', 'note', 'dueDate', 'listId', 'done', 'doneAt', 'createdAt', 'updatedAt'])
+      return d.keys().hasOnly(['title', 'note', 'dueDate', 'dueTime', 'location', 'repeat', 'reminders', 'listId', 'done', 'doneAt', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['title', 'note', 'dueDate', 'dueTime', 'location', 'repeat', 'reminders', 'listId', 'done', 'doneAt', 'createdAt', 'updatedAt'])
         && d.title is string && d.title.size() >= 1 && d.title.size() <= 200
         && d.note is string && d.note.size() <= 2000
         && validDueDate(d.dueDate)
+        && validTime(d.dueTime)
+        && d.location is string && d.location.size() <= 100
+        && validRepeat(d.repeat)
+        && validReminders(d.reminders)
         && (d.listId == null || (d.listId is string && d.listId.size() >= 1 && d.listId.size() <= 128))
         && d.done is bool
         && (d.done ? d.doneAt is timestamp : d.doneAt == null)

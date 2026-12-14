@@ -10,6 +10,10 @@ function todo(id: string, overrides: Partial<Todo> = {}): Todo {
     title: id,
     note: "",
     dueDate: null,
+    dueTime: null,
+    location: "",
+    repeat: null,
+    reminders: [],
     listId: null,
     done: false,
     doneAt: null,
@@ -87,6 +91,22 @@ describe("dueLabel", () => {
   });
 });
 
+describe("同一天依時間排序", () => {
+  it("有時間的由早到晚，沒時間的排在當天最後", () => {
+    const result = visibleTodos(
+      [
+        todo("晚", { dueDate: today, dueTime: "18:30" }),
+        todo("沒時間", { dueDate: today }),
+        todo("早", { dueDate: today, dueTime: "09:00" }),
+      ],
+      "today",
+      ALL,
+      today,
+    );
+    expect(result.map((t) => t.id)).toEqual(["早", "晚", "沒時間"]);
+  });
+});
+
 describe("schema", () => {
   it("到期日必須是真實日期", () => {
     expect(dueDateSchema.safeParse("2026-12-31").success).toBe(true);
@@ -95,7 +115,7 @@ describe("schema", () => {
   });
 
   it("標題會去除空白，空標題不通過", () => {
-    const base = { note: "", dueDate: null, listId: null };
+    const base = { note: "", dueDate: null, dueTime: null, location: "", repeat: null, reminders: [], listId: null };
     expect(todoInputSchema.parse({ ...base, title: "  買貓砂 " }).title).toBe("買貓砂");
     expect(todoInputSchema.safeParse({ ...base, title: "   " }).success).toBe(false);
   });

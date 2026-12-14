@@ -49,14 +49,14 @@ export function HandleForm({ uid, currentHandle, submitLabel, onDone }: HandleFo
         autoComplete="off"
         spellCheck={false}
         placeholder="例如 cat_lover"
-        className="min-h-11 w-full rounded-xl border border-foreground/20 bg-transparent px-3"
+        className="neo-field"
       />
       <p className="text-xs opacity-60">3–20 個英文字母、數字或底線，不分大小寫。</p>
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
       <button
         type="submit"
         disabled={saving}
-        className="min-h-11 w-full rounded-xl bg-brand px-4 font-medium text-white disabled:opacity-60"
+        className="w-full neo-btn bg-brand shadow-[3px_3px_0_var(--foreground)] disabled:opacity-60"
       >
         {saving ? "儲存中…" : submitLabel}
       </button>

@@ -1,22 +1,21 @@
 @import "tailwindcss";
 
+/* 厚框色塊風格只有淺色版，不跟隨系統深色模式。 */
 :root {
-  --background: #fffaf3;
-  --foreground: #2b2118;
+  --background: #e9e4ff;
+  --foreground: #111111;
+  color-scheme: light;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-brand: #e8913a;
+  --color-brand: #ff7a66;
+  --color-mint: #8ee6c1;
+  --color-lemon: #ffe45c;
+  --color-lilac: #b9a6ff;
+  --color-salmon: #ff9d8f;
   --font-sans: var(--font-geist-sans), "Noto Sans TC", system-ui, sans-serif;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #1a1410;
-    --foreground: #f5ece0;
-  }
 }
 
 body {
@@ -35,4 +34,28 @@ body {
 }
 @utility safe-pb {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+/* 厚框色塊：粗黑框加硬陰影，全站共用 */
+@utility neo-box {
+  border: 3px solid var(--foreground);
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 4px 4px 0 var(--foreground);
+}
+@utility neo-btn {
+  min-height: 2.75rem;
+  border: 3px solid var(--foreground);
+  border-radius: 0.875rem;
+  background: #fff;
+  padding-inline: 1rem;
+  font-weight: 700;
+}
+@utility neo-field {
+  min-height: 2.5rem;
+  width: 100%;
+  border: 3px solid var(--foreground);
+  border-radius: 0.875rem;
+  background: #fff;
+  padding-inline: 0.65rem;
 }

@@ -1,71 +1,106 @@
 "use client";
 
-import { useState } from "react";
-import { HandleForm } from "@/components/handle-form";
-import { TodoBoard } from "@/components/todo-board";
+import Link from "next/link";
+import { useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/auth-provider";
+import { UserMenu } from "@/components/user-menu";
+import { todayTaipei } from "@/lib/date";
+import { getDb } from "@/lib/firebase";
+import { subscribeTodos } from "@/lib/todo-store";
+import { visibleTodos } from "@/lib/todo-view";
+import type { AppUser, UserDoc } from "@/schemas/user";
 
-interface HomeCardProps {
-  title: string;
-  description: string;
+interface HomeViewProps {
+  user: AppUser;
+  profile: UserDoc;
 }
 
-function HomeCard({ title, description }: HomeCardProps) {
+interface TileProps {
+  title: string;
+  /** 沒有網址代表還沒開放。 */
+  href?: string;
+  color: string;
+  className?: string;
+  children: ReactNode;
+}
+
+const tileClass =
+  "neo-box flex flex-col !rounded-3xl p-4 !shadow-[5px_5px_0_var(--foreground)] text-left";
+
+function Tile({ title, href, color, className = "", children }: TileProps) {
+  const body = (
+    <>
+      <b className="text-2xl font-black leading-tight">{title}</b>
+      <span className="mt-auto pt-3 text-sm font-bold">{children}</span>
+    </>
+  );
+  if (!href) {
+    return (
+      <div className={`${tileClass} ${color} ${className}`} aria-disabled="true">
+        {body}
+      </div>
+    );
+  }
   return (
-    <section className="rounded-2xl border border-foreground/10 p-4">
-      <h2 className="font-semibold">{title}</h2>
-      <p className="mt-1 text-sm opacity-70">{description}</p>
-    </section>
+    <Link
+      href={href}
+      className={`${tileClass} ${color} ${className} transition-[transform,box-shadow] hover:translate-x-[3px] hover:translate-y-[3px] hover:!shadow-[2px_2px_0_var(--foreground)]`}
+    >
+      {body}
+    </Link>
   );
 }
 
-export function HomeView() {
-  const { user, profile, signOut } = useAuth();
-  const [editingHandle, setEditingHandle] = useState(false);
+/** 今天要做的待辦數（含逾期）。 */
+function useTodayCount(uid: string): number | null {
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(
+    () =>
+      subscribeTodos(
+        getDb(),
+        uid,
+        (todos) => setCount(visibleTodos(todos, "today", { kind: "all" }, todayTaipei()).length),
+        () => setCount(null),
+      ),
+    [uid],
+  );
+  return count;
+}
+
+export function HomeView({ user, profile }: HomeViewProps) {
+  const { signOut } = useAuth();
+  const todayCount = useTodayCount(user.uid);
 
   return (
-    <div className="safe-px safe-pt safe-pb mx-auto min-h-dvh max-w-4xl">
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-bold">CatButler 貓管家</h1>
-        <button
-          type="button"
-          onClick={signOut}
-          className="min-h-11 rounded-xl border border-foreground/20 px-3 text-sm"
-        >
-          登出
-        </button>
-      </header>
-      <p className="mt-4">哈囉，{user?.displayName ?? user?.email}</p>
-      <section className="mt-4 rounded-2xl border border-foreground/10 p-4">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm">
-            帳號名稱：<span className="font-semibold">@{profile?.handle}</span>
-          </p>
-          <button
-            type="button"
-            onClick={() => setEditingHandle((v) => !v)}
-            className="min-h-11 rounded-xl border border-foreground/20 px-3 text-sm"
-          >
-            {editingHandle ? "取消" : "更改"}
-          </button>
+    <div className="safe-px safe-pt safe-pb mx-auto min-h-dvh max-w-2xl">
+      <header className="neo-box flex items-center gap-3 !rounded-3xl p-3 !shadow-[5px_5px_0_var(--foreground)]">
+        <UserMenu user={user} onSignOut={signOut} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-lg font-black">{user.displayName ?? user.email}</p>
+          <p className="truncate text-sm opacity-75">@{profile.handle}</p>
         </div>
-        {editingHandle && user ? (
-          <div className="mt-3">
-            <HandleForm
-              uid={user.uid}
-              currentHandle={profile?.handle ?? null}
-              submitLabel="儲存"
-              onDone={() => setEditingHandle(false)}
-            />
-            <p className="mt-2 text-xs opacity-60">舊名稱的網址會保留 30 天並自動導向新名稱。</p>
-          </div>
-        ) : null}
-      </section>
-      {user ? <TodoBoard uid={user.uid} /> : null}
-      <div className="mt-8 grid gap-4 md:grid-cols-3">
-        <HomeCard title="每日項目" description="即將推出" />
-        <HomeCard title="旅程規劃" description="即將推出" />
-        <HomeCard title="制縣等級" description="即將推出" />
+      </header>
+
+      <h1 className="mb-4 mt-6 text-3xl font-black leading-tight">
+        {todayCount === null || todayCount === 0 ? "今天沒有待辦，" : `今天有 ${todayCount} 件事，`}
+        <br />
+        CatButler 貓管家
+      </h1>
+
+      <div className="grid grid-cols-2 gap-3.5">
+        <Tile title="待辦清單" href="/app/todos" color="bg-mint" className="row-span-2 min-h-56">
+          <strong className="block text-5xl font-black leading-none">{todayCount ?? "–"}</strong>
+          件今天要處理
+        </Tile>
+        <Tile title="每日項目" color="bg-lemon" className="min-h-28">
+          即將推出
+        </Tile>
+        <Tile title="旅程規劃" color="bg-lilac" className="min-h-28">
+          即將推出
+        </Tile>
+        <Tile title="制縣等級" color="bg-salmon" className="col-span-2 min-h-28">
+          即將推出
+        </Tile>
       </div>
     </div>
   );

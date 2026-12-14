@@ -199,7 +199,16 @@ describe("handles", () => {
   });
 });
 
-const baseTodo: TodoInput = { title: "買貓砂", note: "", dueDate: null, listId: null };
+const baseTodo: TodoInput = {
+  title: "買貓砂",
+  note: "",
+  dueDate: null,
+  dueTime: null,
+  location: "",
+  repeat: null,
+  reminders: [],
+  listId: null,
+};
 
 function rawTodo(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -256,6 +265,22 @@ describe("todos", () => {
     await assertFails(setDoc(doc(col, "date"), rawTodo({ dueDate: "明天" })));
     await assertFails(setDoc(doc(col, "list"), rawTodo({ listId: "" })));
     await assertFails(setDoc(doc(col, "done"), rawTodo({ done: "yes" })));
+  });
+
+  it("時間、地點、重複、提醒的格式與上限", async () => {
+    const col = collection(dbOf("alice"), "users", "alice", "todos");
+    const repeat = { freq: "week", interval: 2, weekdays: [1, 3], monthMode: "date", end: { type: "count", count: 5 } };
+    const reminder = { amount: 15, unit: "minute", at: null };
+    await assertSucceeds(
+      setDoc(doc(col, "full"), rawTodo({ dueDate: "2026-12-14", dueTime: "14:30", location: "家", repeat, reminders: [reminder] })),
+    );
+    await assertFails(setDoc(doc(col, "time"), rawTodo({ dueTime: "25:00" })));
+    await assertFails(setDoc(doc(col, "loc"), rawTodo({ location: "x".repeat(101) })));
+    await assertFails(setDoc(doc(col, "freq"), rawTodo({ repeat: { ...repeat, freq: "hour" } })));
+    await assertFails(setDoc(doc(col, "interval"), rawTodo({ repeat: { ...repeat, interval: 0 } })));
+    await assertFails(setDoc(doc(col, "rkeys"), rawTodo({ repeat: { ...repeat, extra: 1 } })));
+    await assertFails(setDoc(doc(col, "rem"), rawTodo({ reminders: "none" })));
+    await assertFails(setDoc(doc(col, "rems"), rawTodo({ reminders: Array.from({ length: 6 }, () => reminder) })));
   });
 
   it("done 與 doneAt 必須一致", async () => {
