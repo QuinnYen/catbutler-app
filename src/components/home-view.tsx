@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { HandleForm } from "@/components/handle-form";
 import { useAuth } from "@/components/auth-provider";
 
 interface HomeCardProps {
@@ -17,7 +19,8 @@ function HomeCard({ title, description }: HomeCardProps) {
 }
 
 export function HomeView() {
-  const { user, signOut } = useAuth();
+  const { user, profile, signOut } = useAuth();
+  const [editingHandle, setEditingHandle] = useState(false);
 
   return (
     <div className="safe-px safe-pt safe-pb mx-auto min-h-dvh max-w-4xl">
@@ -32,6 +35,31 @@ export function HomeView() {
         </button>
       </header>
       <p className="mt-4">哈囉，{user?.displayName ?? user?.email}</p>
+      <section className="mt-4 rounded-2xl border border-foreground/10 p-4">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm">
+            帳號名稱：<span className="font-semibold">@{profile?.handle}</span>
+          </p>
+          <button
+            type="button"
+            onClick={() => setEditingHandle((v) => !v)}
+            className="min-h-11 rounded-xl border border-foreground/20 px-3 text-sm"
+          >
+            {editingHandle ? "取消" : "更改"}
+          </button>
+        </div>
+        {editingHandle && user ? (
+          <div className="mt-3">
+            <HandleForm
+              uid={user.uid}
+              currentHandle={profile?.handle ?? null}
+              submitLabel="儲存"
+              onDone={() => setEditingHandle(false)}
+            />
+            <p className="mt-2 text-xs opacity-60">舊名稱的網址會保留 30 天並自動導向新名稱。</p>
+          </div>
+        ) : null}
+      </section>
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         <HomeCard title="待辦清單" description="即將推出" />
         <HomeCard title="每日項目" description="即將推出" />

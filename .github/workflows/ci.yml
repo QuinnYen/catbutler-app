@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      # Firestore 模擬器跑安全規則測試
+      - run: npm test
+      # 建置只驗證能編譯，Firebase 設定用假值
+      - run: npm run build
+        env:
+          FIREBASE_WEBAPP_CONFIG: '{"apiKey":"ci","authDomain":"ci.firebaseapp.com","projectId":"catbutler-app","appId":"ci"}'
+
+  deploy:
+    # 只有 main 上的推送，且檢查全過才部署
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      # 先上規則，再讓新版 app 上線
+      - run: npx firebase deploy --only firestore --project catbutler-app
+      - run: npx firebase apphosting:rollouts:create catbutler-app --git-commit "$GITHUB_SHA" --project catbutler-app --force

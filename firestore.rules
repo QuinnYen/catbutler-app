@@ -1,0 +1,98 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // 與 src/schemas/handle.ts 的格式及保留字一致（tests/firestore.rules.test.ts 會比對）。
+    function validHandle(h) {
+      return h is string
+        && h.matches('^[a-z0-9_]{3,20}$')
+        && !(h in ['app', 'login', 'api', 'oauth', 'mcp', 'admin', 'www', 'u', 's', 'static', '_next']);
+    }
+
+    function nullableString(v, maxLen) {
+      return v == null || (v is string && v.size() <= maxLen);
+    }
+
+    function userProfileValid(d) {
+      return d.keys().hasOnly(['displayName', 'email', 'photoURL', 'handle', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['displayName', 'email', 'photoURL', 'handle', 'createdAt', 'updatedAt'])
+        && nullableString(d.displayName, 200)
+        && nullableString(d.email, 320)
+        && nullableString(d.photoURL, 2048)
+        && d.updatedAt == request.time;
+    }
+
+    // handle 只能透過 handles 文件與 users 文件同一次寫入（交易）變更。
+    function handleChangeValid(uid, before, after) {
+      return before == after
+        || (
+          validHandle(after)
+          && getAfter(/databases/$(database)/documents/handles/$(after)).data.uid == uid
+          && getAfter(/databases/$(database)/documents/handles/$(after)).data.redirectTo == null
+          && (
+            before == null
+            || getAfter(/databases/$(database)/documents/handles/$(before)).data.redirectTo == after
+          )
+        );
+    }
+
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+
+      allow create: if isOwner(uid)
+        && userProfileValid(request.resource.data)
+        && request.resource.data.handle == null
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isOwner(uid)
+        && userProfileValid(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && handleChangeValid(uid, resource.data.handle, request.resource.data.handle);
+    }
+
+    match /handles/{handle} {
+      // 登入者才可查詢，用於檢查 handle 是否可用。
+      allow get: if signedIn();
+
+      allow create, update: if signedIn()
+        && validHandle(handle)
+        && request.resource.data.keys().hasOnly(['uid', 'redirectTo', 'expiresAt', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['uid', 'redirectTo', 'expiresAt', 'updatedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.updatedAt == request.time
+        // 沒有舊文件，或舊文件是自己的，或舊文件是已過期的導向紀錄。
+        && (
+          resource == null
+          || resource.data.uid == request.auth.uid
+          || (resource.data.redirectTo != null && resource.data.expiresAt <= request.time)
+        )
+        && (
+          // 佔用：使用者文件的 handle 必須同步指向它。
+          (
+            request.resource.data.redirectTo == null
+            && request.resource.data.expiresAt == null
+            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.handle == handle
+          )
+          // 導向紀錄：指向使用者新的 handle，保留 30 天內。
+          || (
+            validHandle(request.resource.data.redirectTo)
+            && request.resource.data.expiresAt > request.time
+            && request.resource.data.expiresAt <= request.time + duration.value(31, 'd')
+            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.handle == request.resource.data.redirectTo
+          )
+        );
+    }
+
+    // 其餘路徑（含 oauth*、publicTrips、publicMaps 與 users 子集合）預設全拒絕；
+    // 之後各期新增集合時再逐一加入規則。
+  }
+}

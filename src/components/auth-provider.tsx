@@ -14,14 +14,18 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { getFirebaseAuth } from "@/lib/firebase";
-import { appUserSchema, type AppUser } from "@/schemas/user";
+import { onSnapshot } from "firebase/firestore";
+import { getDb, getFirebaseAuth } from "@/lib/firebase";
+import { ensureUserDoc, userRef } from "@/lib/user-store";
+import { appUserSchema, type AppUser, type UserDoc } from "@/schemas/user";
 
 type AuthStatus = "loading" | "signedOut" | "signedIn";
 
 interface AuthContextValue {
   status: AuthStatus;
   user: AppUser | null;
+  /** Firestore 的使用者文件；登入後尚未載入前為 null。 */
+  profile: UserDoc | null;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -35,11 +39,13 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: AuthProviderProps) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUser] = useState<AppUser | null>(null);
+  const [profile, setProfile] = useState<UserDoc | null>(null);
 
   useEffect(() => {
     return onAuthStateChanged(getFirebaseAuth(), (fbUser) => {
       if (!fbUser) {
         setUser(null);
+        setProfile(null);
         setStatus("signedOut");
         return;
       }
@@ -55,16 +61,39 @@ export function AuthProvider({ children }: AuthProviderProps) {
     });
   }, []);
 
+  const uid = user?.uid ?? null;
+  const displayName = user?.displayName ?? null;
+  const email = user?.email ?? null;
+  const photoURL = user?.photoURL ?? null;
+
+  useEffect(() => {
+    if (!uid) return;
+    const db = getDb();
+    let unsubscribe: (() => void) | undefined;
+    let cancelled = false;
+    ensureUserDoc(db, { uid, displayName, email, photoURL }).then(() => {
+      if (cancelled) return;
+      unsubscribe = onSnapshot(userRef(db, uid), (snap) => {
+        setProfile(snap.data() ?? null);
+      });
+    });
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
+  }, [uid, displayName, email, photoURL]);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       status,
       user,
+      profile,
       signInWithGoogle: async () => {
         await signInWithPopup(getFirebaseAuth(), new GoogleAuthProvider());
       },
       signOut: () => firebaseSignOut(getFirebaseAuth()),
     }),
-    [status, user],
+    [status, user, profile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
