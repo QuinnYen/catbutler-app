@@ -69,18 +69,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
   useEffect(() => {
     if (!uid) return;
     const db = getDb();
-    let unsubscribe: (() => void) | undefined;
-    let cancelled = false;
-    ensureUserDoc(db, { uid, displayName, email, photoURL }).then(() => {
-      if (cancelled) return;
-      unsubscribe = onSnapshot(userRef(db, uid), (snap) => {
-        setProfile(snap.data() ?? null);
-      });
+    // 監聽與建立／同步使用者文件同時進行，不互相等待；文件建好後監聽會自動收到。
+    const unsubscribe = onSnapshot(userRef(db, uid), (snap) => {
+      setProfile(snap.data() ?? null);
     });
-    return () => {
-      cancelled = true;
-      unsubscribe?.();
-    };
+    ensureUserDoc(db, { uid, displayName, email, photoURL });
+    return unsubscribe;
   }, [uid, displayName, email, photoURL]);
 
   const value = useMemo<AuthContextValue>(

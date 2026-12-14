@@ -57,6 +57,13 @@ beforeEach(async () => {
   await env.clearFirestore();
 });
 
+/** 先確認待辦集合已進本機快取（App 裡由常駐監聽保證），清除與刪除清單才查得到。 */
+function watchTodos(db: ReturnType<typeof dbOf>, uid: string): Promise<() => void> {
+  return new Promise((resolve, reject) => {
+    const stop = subscribeTodos(db, uid, () => resolve(stop), reject);
+  });
+}
+
 describe("users", () => {
   it("本人可建立自己的文件（handle 為 null）", async () => {
     await assertSucceeds(ensureUserDoc(dbOf("alice"), alice));
@@ -328,7 +335,9 @@ describe("todos", () => {
     const first = todos[0];
     if (!first) throw new Error("沒有建立成功");
     await setTodoDone(db, "alice", first.id, true);
-    expect(await clearDoneTodos(db, "alice")).toBe(1);
+    const stop = await watchTodos(db, "alice");
+    await clearDoneTodos(db, "alice");
+    stop();
     expect(await todosOf("alice")).toHaveLength(1);
   });
 });
@@ -336,7 +345,8 @@ describe("todos", () => {
 describe("lists", () => {
   it("本人可新增、改名，別人不行", async () => {
     const db = dbOf("alice");
-    const id = await assertSucceeds(createList(db, "alice", { name: "工作" }));
+    const { id, written } = createList(db, "alice", { name: "工作" });
+    await assertSucceeds(written);
     await assertSucceeds(renameList(db, "alice", id, { name: "家裡" }));
     await assertFails(renameList(dbOf("bob"), "alice", id, { name: "駭" }));
     await assertFails(getDoc(doc(dbOf("bob"), "users", "alice", "lists", id)));
@@ -353,11 +363,15 @@ describe("lists", () => {
 
   it("刪除清單時，其待辦移回收件匣、其他清單不受影響", async () => {
     const db = dbOf("alice");
-    const work = await createList(db, "alice", { name: "工作" });
-    const home = await createList(db, "alice", { name: "家裡" });
+    const created = [createList(db, "alice", { name: "工作" }), createList(db, "alice", { name: "家裡" })];
+    await Promise.all(created.map((c) => c.written));
+    const work = created[0]?.id ?? "";
+    const home = created[1]?.id ?? "";
     await createTodo(db, "alice", { ...baseTodo, title: "A", listId: work });
     await createTodo(db, "alice", { ...baseTodo, title: "B", listId: home });
+    const stop = await watchTodos(db, "alice");
     await assertSucceeds(deleteList(db, "alice", work));
+    stop();
     const todos = await todosOf("alice");
     expect(todos.map((t) => t.listId).sort()).toEqual([null, home].sort());
     expect((await getDoc(doc(db, "users", "alice", "lists", work))).exists()).toBe(false);

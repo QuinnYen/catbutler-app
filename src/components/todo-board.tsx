@@ -101,23 +101,17 @@ export function TodoBoard({ uid }: TodoBoardProps) {
     listSheet?.mode === "edit" ? (lists?.find((list) => list.id === listSheet.id) ?? null) : null;
   const listSheetOpen = listSheet?.mode === "new" || (listSheet?.mode === "edit" && editingList !== null);
 
-  async function handleToggle(todo: Todo) {
+  function handleToggle(todo: Todo) {
     setActionError(null);
-    try {
-      await setTodoDone(getDb(), uid, todo.id, !todo.done);
-    } catch {
-      setActionError("更新失敗，請再試一次");
-    }
+    setTodoDone(getDb(), uid, todo.id, !todo.done).catch(() =>
+      setActionError("更新失敗，已還原，請再試一次"),
+    );
   }
 
-  async function handleClearDone() {
+  function handleClearDone() {
     setActionError(null);
     setConfirmClear(false);
-    try {
-      await clearDoneTodos(getDb(), uid);
-    } catch {
-      setActionError("清除失敗，請再試一次");
-    }
+    clearDoneTodos(getDb(), uid).catch(() => setActionError("清除失敗，已還原，請再試一次"));
   }
 
   return (
@@ -295,6 +289,7 @@ export function TodoBoard({ uid }: TodoBoardProps) {
                 }}
                 lists={lists}
                 onDone={() => setTodoSheet(null)}
+                onFail={setActionError}
               />
             ) : null}
           </Sheet>
@@ -305,6 +300,7 @@ export function TodoBoard({ uid }: TodoBoardProps) {
                 key={editingList?.id ?? "new"}
                 uid={uid}
                 list={editingList}
+                onFail={setActionError}
                 onDone={(createdId) => {
                   setListSheet(null);
                   if (createdId) setSelectedFilter({ kind: "list", id: createdId });

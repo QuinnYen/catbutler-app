@@ -12,15 +12,16 @@ interface ListEditorProps {
   list: TodoList | null;
   /** 新增成功後帶回新清單的 id，用來切換到它。 */
   onDone: (createdId: string | null) => void;
+  /** 儲存或刪除被伺服器拒絕時（彈窗已關閉）用來提示。 */
+  onFail: (message: string) => void;
 }
 
-export function ListEditor({ uid, list, onDone }: ListEditorProps) {
+export function ListEditor({ uid, list, onDone, onFail }: ListEditorProps) {
   const [name, setName] = useState(list?.name ?? "");
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
     const parsed = listInputSchema.safeParse({ name });
@@ -28,31 +29,22 @@ export function ListEditor({ uid, list, onDone }: ListEditorProps) {
       setError(parsed.error.issues[0]?.message ?? "格式不正確");
       return;
     }
-    setBusy(true);
-    try {
-      if (list) {
-        await renameList(getDb(), uid, list.id, parsed.data);
-        onDone(null);
-      } else {
-        onDone(await createList(getDb(), uid, parsed.data));
-      }
-    } catch {
-      setError("儲存失敗，請再試一次");
-      setBusy(false);
+    if (list) {
+      renameList(getDb(), uid, list.id, parsed.data).catch(() =>
+        onFail("儲存失敗，已還原，請再試一次"),
+      );
+      onDone(null);
+    } else {
+      const { id, written } = createList(getDb(), uid, parsed.data);
+      written.catch(() => onFail("儲存失敗，已還原，請再試一次"));
+      onDone(id);
     }
   }
 
-  async function handleDelete() {
+  function handleDelete() {
     if (!list) return;
-    setError(null);
-    setBusy(true);
-    try {
-      await deleteList(getDb(), uid, list.id);
-      onDone(null);
-    } catch {
-      setError("刪除失敗，請再試一次");
-      setBusy(false);
-    }
+    deleteList(getDb(), uid, list.id).catch(() => onFail("刪除失敗，已還原，請再試一次"));
+    onDone(null);
   }
 
   return (
@@ -75,9 +67,8 @@ export function ListEditor({ uid, list, onDone }: ListEditorProps) {
         {list ? (
           <button
             type="button"
-            disabled={busy}
             onClick={confirmDelete ? handleDelete : () => setConfirmDelete(true)}
-            className={`min-h-11 rounded-xl px-2 text-sm font-black disabled:opacity-60 ${
+            className={`min-h-11 rounded-xl px-2 text-sm font-black ${
               confirmDelete ? "bg-red-700 text-white" : "text-red-700"
             }`}
           >
@@ -85,13 +76,12 @@ export function ListEditor({ uid, list, onDone }: ListEditorProps) {
           </button>
         ) : null}
         <span className="flex-1" />
-        <button type="button" disabled={busy} onClick={() => onDone(null)} className="neo-btn disabled:opacity-60">
+        <button type="button" onClick={() => onDone(null)} className="neo-btn">
           取消
         </button>
         <button
           type="submit"
-          disabled={busy}
-          className="neo-btn bg-brand shadow-[3px_3px_0_var(--foreground)] disabled:opacity-60"
+          className="neo-btn bg-brand shadow-[3px_3px_0_var(--foreground)]"
         >
           儲存
         </button>

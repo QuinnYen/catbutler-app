@@ -1,6 +1,11 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
-import { getFirestore, type Firestore } from "firebase/firestore";
+import {
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  type Firestore,
+} from "firebase/firestore";
 import { firebaseConfigSchema } from "@/schemas/firebase-config";
 
 function getFirebaseApp(): FirebaseApp {
@@ -16,6 +21,12 @@ export function getFirebaseAuth(): Auth {
   return getAuth(getFirebaseApp());
 }
 
+let db: Firestore | null = null;
+
+/** 只在瀏覽器呼叫。啟用 IndexedDB 持久化快取：再次開啟時資料先從本機顯示，再與伺服器同步。 */
 export function getDb(): Firestore {
-  return getFirestore(getFirebaseApp());
+  db ??= initializeFirestore(getFirebaseApp(), {
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+  });
+  return db;
 }

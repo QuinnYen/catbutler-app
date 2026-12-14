@@ -31,6 +31,8 @@ interface TodoEditorProps {
   defaults: TodoDefaults;
   lists: readonly TodoList[];
   onDone: () => void;
+  /** 儲存或刪除被伺服器拒絕時（彈窗已關閉）用來提示。 */
+  onFail: (message: string) => void;
 }
 
 type EditorView = "main" | "repeat" | "reminders";
@@ -41,7 +43,7 @@ const summaryRowClass =
 const chipClass =
   "block cursor-pointer rounded-full border-[3px] border-foreground bg-white px-3 py-1 text-sm font-bold peer-checked:bg-mint peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2";
 
-export function TodoEditor({ uid, todo, defaults, lists, onDone }: TodoEditorProps) {
+export function TodoEditor({ uid, todo, defaults, lists, onDone, onFail }: TodoEditorProps) {
   const [view, setView] = useState<EditorView>("main");
   const [title, setTitle] = useState(todo?.title ?? "");
   const [note, setNote] = useState(todo?.note ?? "");
@@ -52,7 +54,6 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone }: TodoEditorPro
   const [repeat, setRepeat] = useState<Repeat | null>(todo?.repeat ?? null);
   const [reminders, setReminders] = useState<Reminder[]>(todo?.reminders ?? []);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   function changeDueDate(next: string | null) {
@@ -64,7 +65,7 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone }: TodoEditorPro
     }
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
     const parsed = todoInputSchema.safeParse({
@@ -81,28 +82,17 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone }: TodoEditorPro
       setError(parsed.error.issues[0]?.message ?? "格式不正確");
       return;
     }
-    setBusy(true);
-    try {
-      if (todo) await updateTodo(getDb(), uid, todo.id, parsed.data);
-      else await createTodo(getDb(), uid, parsed.data);
-      onDone();
-    } catch {
-      setError("儲存失敗，請再試一次");
-      setBusy(false);
-    }
+    const write = todo
+      ? updateTodo(getDb(), uid, todo.id, parsed.data)
+      : createTodo(getDb(), uid, parsed.data);
+    write.catch(() => onFail("儲存失敗，已還原，請再試一次"));
+    onDone();
   }
 
-  async function handleDelete() {
+  function handleDelete() {
     if (!todo) return;
-    setError(null);
-    setBusy(true);
-    try {
-      await deleteTodo(getDb(), uid, todo.id);
-      onDone();
-    } catch {
-      setError("刪除失敗，請再試一次");
-      setBusy(false);
-    }
+    deleteTodo(getDb(), uid, todo.id).catch(() => onFail("刪除失敗，已還原，請再試一次"));
+    onDone();
   }
 
   if (view !== "main") {
@@ -234,9 +224,8 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone }: TodoEditorPro
         {todo ? (
           <button
             type="button"
-            disabled={busy}
             onClick={confirmDelete ? handleDelete : () => setConfirmDelete(true)}
-            className={`min-h-11 rounded-xl px-2 text-sm font-black disabled:opacity-60 ${
+            className={`min-h-11 rounded-xl px-2 text-sm font-black ${
               confirmDelete ? "bg-red-700 text-white" : "text-red-700"
             }`}
           >
@@ -244,13 +233,12 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone }: TodoEditorPro
           </button>
         ) : null}
         <span className="flex-1" />
-        <button type="button" disabled={busy} onClick={onDone} className="neo-btn disabled:opacity-60">
+        <button type="button" onClick={onDone} className="neo-btn">
           取消
         </button>
         <button
           type="submit"
-          disabled={busy}
-          className="neo-btn bg-brand shadow-[3px_3px_0_var(--foreground)] disabled:opacity-60"
+          className="neo-btn bg-brand shadow-[3px_3px_0_var(--foreground)]"
         >
           儲存
         </button>

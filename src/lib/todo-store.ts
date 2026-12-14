@@ -1,12 +1,12 @@
 import {
-  addDoc,
   collection,
   deleteDoc,
   doc,
-  getDocs,
+  getDocsFromCache,
   onSnapshot,
   query,
   serverTimestamp,
+  setDoc,
   updateDoc,
   where,
   writeBatch,
@@ -61,8 +61,13 @@ export function subscribeLists(
   );
 }
 
-export async function createTodo(db: Firestore, uid: string, input: TodoInput): Promise<void> {
-  await addDoc(todosCol(db, uid), {
+/**
+ * 以下寫入函式都是樂觀的：Firestore 在本機立即套用並通知監聽者，
+ * 回傳的 Promise 在伺服器確認後才完成（被拒絕時本機會自動回復並 reject）。
+ * 呼叫端不必等它，只需 catch 來提示失敗。
+ */
+export function createTodo(db: Firestore, uid: string, input: TodoInput): Promise<void> {
+  return setDoc(doc(todosCol(db, uid)), {
     ...input,
     done: false,
     doneAt: null,
@@ -71,62 +76,69 @@ export async function createTodo(db: Firestore, uid: string, input: TodoInput): 
   });
 }
 
-export async function updateTodo(
+export function updateTodo(
   db: Firestore,
   uid: string,
   id: string,
   input: TodoInput,
 ): Promise<void> {
-  await updateDoc(doc(db, "users", uid, "todos", id), {
+  return updateDoc(doc(db, "users", uid, "todos", id), {
     ...input,
     updatedAt: serverTimestamp(),
   });
 }
 
-export async function setTodoDone(
+export function setTodoDone(
   db: Firestore,
   uid: string,
   id: string,
   done: boolean,
 ): Promise<void> {
-  await updateDoc(doc(db, "users", uid, "todos", id), {
+  return updateDoc(doc(db, "users", uid, "todos", id), {
     done,
     doneAt: done ? serverTimestamp() : null,
     updatedAt: serverTimestamp(),
   });
 }
 
-export async function deleteTodo(db: Firestore, uid: string, id: string): Promise<void> {
-  await deleteDoc(doc(db, "users", uid, "todos", id));
+export function deleteTodo(db: Firestore, uid: string, id: string): Promise<void> {
+  return deleteDoc(doc(db, "users", uid, "todos", id));
 }
 
-/** 刪除全部已完成的待辦，回傳刪除筆數。 */
-export async function clearDoneTodos(db: Firestore, uid: string): Promise<number> {
-  const snap = await getDocs(query(todosCol(db, uid), where("done", "==", true)));
+/** 刪除全部已完成的待辦。待辦集合有常駐監聽，所以直接查本機快取，不必再問伺服器。 */
+export async function clearDoneTodos(db: Firestore, uid: string): Promise<void> {
+  const snap = await getDocsFromCache(query(todosCol(db, uid), where("done", "==", true)));
+  const commits: Promise<void>[] = [];
   for (let i = 0; i < snap.docs.length; i += BATCH_SIZE) {
     const batch = writeBatch(db);
     for (const d of snap.docs.slice(i, i + BATCH_SIZE)) batch.delete(d.ref);
-    await batch.commit();
+    commits.push(batch.commit());
   }
-  return snap.size;
+  await Promise.all(commits);
 }
 
-export async function createList(db: Firestore, uid: string, input: ListInput): Promise<string> {
-  const ref = await addDoc(listsCol(db, uid), {
+/** 新清單的 id 在本機就產生，所以可以立刻回傳；`written` 在伺服器確認後完成。 */
+export function createList(
+  db: Firestore,
+  uid: string,
+  input: ListInput,
+): { id: string; written: Promise<void> } {
+  const ref = doc(listsCol(db, uid));
+  const written = setDoc(ref, {
     ...input,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
-  return ref.id;
+  return { id: ref.id, written };
 }
 
-export async function renameList(
+export function renameList(
   db: Firestore,
   uid: string,
   id: string,
   input: ListInput,
 ): Promise<void> {
-  await updateDoc(doc(db, "users", uid, "lists", id), {
+  return updateDoc(doc(db, "users", uid, "lists", id), {
     ...input,
     updatedAt: serverTimestamp(),
   });
@@ -134,13 +146,15 @@ export async function renameList(
 
 /** 刪除清單：其待辦先移回收件匣（listId 設為 null），最後才刪清單文件。 */
 export async function deleteList(db: Firestore, uid: string, id: string): Promise<void> {
-  const snap = await getDocs(query(todosCol(db, uid), where("listId", "==", id)));
+  const snap = await getDocsFromCache(query(todosCol(db, uid), where("listId", "==", id)));
+  const commits: Promise<void>[] = [];
   for (let i = 0; i < snap.docs.length; i += BATCH_SIZE) {
     const batch = writeBatch(db);
     for (const d of snap.docs.slice(i, i + BATCH_SIZE)) {
       batch.update(d.ref, { listId: null, updatedAt: serverTimestamp() });
     }
-    await batch.commit();
+    commits.push(batch.commit());
   }
-  await deleteDoc(doc(db, "users", uid, "lists", id));
+  commits.push(deleteDoc(doc(db, "users", uid, "lists", id)));
+  await Promise.all(commits);
 }
