@@ -1,16 +1,19 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 
 export function SignInCard() {
   const { signInWithGoogle } = useAuth();
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
 
   async function handleClick() {
     setError(null);
     try {
       await signInWithGoogle();
+      router.replace("/app");
     } catch {
       setError("登入失敗，請再試一次");
     }

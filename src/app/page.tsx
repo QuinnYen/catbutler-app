@@ -1,16 +1,6 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { useAuth } from "@/components/auth-provider";
-import { HandleSetup } from "@/components/handle-setup";
-import { HomeView } from "@/components/home-view";
-import { SignInCard } from "@/components/sign-in-card";
-
-export default function Page() {
-  const { status, user, profile } = useAuth();
-
-  if (status === "signedOut") return <SignInCard />;
-  if (status === "loading" || !user || !profile) {
-    return <main className="flex min-h-dvh items-center justify-center">載入中…</main>;
-  }
-  return profile.handle === null ? <HandleSetup uid={user.uid} /> : <HomeView />;
+/** 首頁不放內容：一律進 /app，未登入再由 /app 的守門導向 /login。 */
+export default function Page(): never {
+  redirect("/app");
 }

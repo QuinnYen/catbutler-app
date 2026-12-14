@@ -89,9 +89,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
       user,
       profile,
       signInWithGoogle: async () => {
-        await signInWithPopup(getFirebaseAuth(), new GoogleAuthProvider());
+        const credential = await signInWithPopup(getFirebaseAuth(), new GoogleAuthProvider());
+        const response = await fetch("/api/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ idToken: await credential.user.getIdToken() }),
+        });
+        if (!response.ok) throw new Error("建立 session 失敗");
       },
-      signOut: () => firebaseSignOut(getFirebaseAuth()),
+      signOut: async () => {
+        await fetch("/api/session", { method: "DELETE" });
+        await firebaseSignOut(getFirebaseAuth());
+      },
     }),
     [status, user, profile],
   );
