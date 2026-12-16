@@ -12,6 +12,7 @@ import {
   statusRange,
   streakLabel,
   weekdayOf,
+  weekdaysLabel,
 } from "@/lib/daily-calc";
 
 // 2026-12-16 是週三
@@ -138,5 +139,13 @@ describe("sortDailies", () => {
       { id: "d", order: "", createdAt: at(0) },
     ];
     expect(sortDailies(items).map((i) => i.id)).toEqual(["a", "b", "d", "c"]);
+  });
+});
+
+describe("weekdaysLabel", () => {
+  it("七天是每天，其餘依週一到週日排列", () => {
+    expect(weekdaysLabel([0, 1, 2, 3, 4, 5, 6])).toBe("每天");
+    expect(weekdaysLabel([5, 1, 3])).toBe("週一三五");
+    expect(weekdaysLabel([0, 6])).toBe("週六日");
   });
 });

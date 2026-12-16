@@ -123,3 +123,17 @@ export function sortDailies<T extends Orderable>(dailies: readonly T[]): T[] {
     return a.createdAt.toMillis() - b.createdAt.toMillis();
   });
 }
+
+const WEEKDAY_CHARS = ["日", "一", "二", "三", "四", "五", "六"] as const;
+/** 畫面上的星期順序：週一排最前、週日最後。 */
+export const WEEKDAY_ORDER: readonly number[] = [1, 2, 3, 4, 5, 6, 0];
+
+export function weekdayChar(weekday: number): string {
+  return WEEKDAY_CHARS[weekday] ?? "";
+}
+
+/** 「每天」或「週一三五」。 */
+export function weekdaysLabel(weekdays: readonly number[]): string {
+  if (weekdays.length === 7) return "每天";
+  return `週${WEEKDAY_ORDER.filter((d) => weekdays.includes(d)).map(weekdayChar).join("")}`;
+}

@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/auth-provider";
+import { doneDatesOf, useDailyData } from "@/components/daily-data";
 import { UserMenu } from "@/components/user-menu";
+import { isDue } from "@/lib/daily-calc";
 import { todayTaipei } from "@/lib/date";
 import { getDb } from "@/lib/firebase";
 import { subscribeTodos } from "@/lib/todo-store";
 import { visibleTodos } from "@/lib/todo-view";
+import { useToday } from "@/lib/use-today";
 import type { AppUser, UserDoc } from "@/schemas/user";
 
 interface HomeViewProps {
@@ -67,9 +70,19 @@ function useTodayCount(uid: string): number | null {
   return count;
 }
 
+/** 今天要做的每日項目：已打卡與總數。 */
+function useDailyProgress(uid: string): { done: number; total: number } | null {
+  const { data } = useDailyData(uid);
+  const today = useToday();
+  if (data === null) return null;
+  const due = data.dailies.filter((d) => d.archivedAt === null && isDue(d, today));
+  return { done: due.filter((d) => doneDatesOf(data, d.id).has(today)).length, total: due.length };
+}
+
 export function HomeView({ user, profile }: HomeViewProps) {
   const { signOut } = useAuth();
   const todayCount = useTodayCount(user.uid);
+  const dailyProgress = useDailyProgress(user.uid);
 
   return (
     <div className="safe-px safe-pt safe-pb mx-auto min-h-dvh max-w-2xl">
@@ -92,8 +105,8 @@ export function HomeView({ user, profile }: HomeViewProps) {
           <strong className="block text-5xl font-black leading-none">{todayCount ?? "–"}</strong>
           件今天要處理
         </Tile>
-        <Tile title="每日項目" color="bg-lemon" className="min-h-28">
-          即將推出
+        <Tile title="每日項目" href="/app/dailies" color="bg-lemon" className="min-h-28">
+          {dailyProgress === null ? "–" : dailyProgress.total === 0 ? "今天沒有要做的" : `今天 ${dailyProgress.done} / ${dailyProgress.total}`}
         </Tile>
         <Tile title="旅程規劃" color="bg-lilac" className="min-h-28">
           即將推出
