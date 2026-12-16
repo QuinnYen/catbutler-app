@@ -70,7 +70,7 @@ export function TodoBoard({ uid }: TodoBoardProps) {
   const [lists, setLists] = useState<TodoList[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [view, setView] = useState<TodoViewKey>("today");
+  const [view, setView] = useState<TodoViewKey>("all");
   const [selectedFilter, setSelectedFilter] = useState<ListFilter>({ kind: "all" });
   const [todoSheet, setTodoSheet] = useState<TodoSheetState | null>(null);
   const [screen, setScreen] = useState<Screen>("main");

@@ -165,7 +165,9 @@ export interface DueLabel {
   tone: DueTone;
 }
 
-export function dueLabel(dueDate: string, today: string): DueLabel {
+/** 已完成的待辦不標逾期與今天，只顯示日期。 */
+export function dueLabel(dueDate: string, today: string, done: boolean): DueLabel {
+  if (done) return { text: dueDate.slice(5).replace("-", "/"), tone: "later" };
   if (dueDate < today) return { text: `逾期 ${dueDate.slice(5).replace("-", "/")}`, tone: "overdue" };
   if (dueDate === today) return { text: "今天", tone: "today" };
   return { text: dueDate.slice(5).replace("-", "/"), tone: "later" };

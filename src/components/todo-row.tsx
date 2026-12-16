@@ -28,7 +28,7 @@ interface TodoRowProps {
 
 /** 一張待辦卡片。 */
 export function TodoRow({ todo, listName, today, onToggle, onOpen, onToggleImportant, grip, rowRef, style, dragging = false }: TodoRowProps) {
-  const due = todo.dueDate ? dueLabel(todo.dueDate, today) : null;
+  const due = todo.dueDate ? dueLabel(todo.dueDate, today, todo.done) : null;
   return (
     <li
       ref={rowRef}

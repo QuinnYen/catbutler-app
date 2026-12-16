@@ -99,9 +99,10 @@ describe("visibleTodos", () => {
 
 describe("dueLabel", () => {
   it("逾期、今天、之後", () => {
-    expect(dueLabel("2026-12-10", today)).toEqual({ text: "逾期 12/10", tone: "overdue" });
-    expect(dueLabel(today, today)).toEqual({ text: "今天", tone: "today" });
-    expect(dueLabel("2026-12-21", today)).toEqual({ text: "12/21", tone: "later" });
+    expect(dueLabel("2026-12-10", today, false)).toEqual({ text: "逾期 12/10", tone: "overdue" });
+    expect(dueLabel(today, today, false)).toEqual({ text: "今天", tone: "today" });
+    expect(dueLabel("2026-12-21", today, false)).toEqual({ text: "12/21", tone: "later" });
+    expect(dueLabel("2026-12-10", today, true)).toEqual({ text: "12/10", tone: "later" });
   });
 });
 
