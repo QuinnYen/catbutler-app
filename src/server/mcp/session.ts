@@ -1,6 +1,6 @@
 import { takeRateToken } from "@/server/mcp/rate-limit";
 import type { Scope } from "@/schemas/oauth";
-import { ToolInputError } from "@/server/todos";
+import { ToolInputError } from "@/server/shared";
 
 /** 一個已驗證的 MCP 連線：uid 與授權紀錄都來自 access token，不是 tool 參數。 */
 export interface McpSession {

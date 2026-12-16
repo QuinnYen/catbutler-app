@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { Scope } from "@/schemas/oauth";
 import { guarded, type McpSession } from "@/server/mcp/session";
+import { registerDailyTools } from "@/server/mcp/daily-tools";
 import { registerTodoReadTools } from "@/server/mcp/todo-tools";
 import { registerTodoWriteTools } from "@/server/mcp/todo-write-tools";
 import { getDisplayName } from "@/server/users";
@@ -25,6 +26,13 @@ export const TOOL_SCOPES = {
   restore_todo: "write",
   create_category: "write",
   rename_category: "write",
+  list_dailies: "read",
+  get_daily: "read",
+  create_daily: "write",
+  update_daily: "write",
+  set_daily_done: "write",
+  archive_daily: "write",
+  unarchive_daily: "write",
 } as const satisfies Record<string, Scope>;
 
 export type ToolName = keyof typeof TOOL_SCOPES;
@@ -57,6 +65,7 @@ export function buildMcpServer(session: McpSession): McpServer {
 
   registerTodoReadTools(server, session);
   registerTodoWriteTools(server, session);
+  registerDailyTools(server, session);
 
   return server;
 }
