@@ -1,55 +1,78 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
-import { z } from "zod";
-import { BUILD_ID } from "@/lib/build-id";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { getStale, markStale, subscribeStale } from "@/lib/version-store";
 
 const CHECK_INTERVAL_MS = 5 * 60 * 1000;
-
-const versionResponseSchema = z.object({ version: z.string() });
-
-async function fetchLiveVersion(): Promise<string | null> {
-  try {
-    const response = await fetch("/api/version", { cache: "no-store" });
-    if (!response.ok) return null;
-    return versionResponseSchema.parse(await response.json()).version;
-  } catch {
-    return null; // 離線或網路慢就下次再問
-  }
-}
 
 export function useUpdateAvailable(): boolean {
   return useSyncExternalStore(subscribeStale, getStale, () => false);
 }
 
 /**
- * 偵測新版本：回到前景、網路恢復、開著時每 5 分鐘問一次伺服器正在跑的版本號，
- * 與這個頁面載入時的版本號不同就在底部提示，按「更新」才重新載入。
+ * 註冊 service worker（/sw.js，內容隨建置版本變動）並偵測新版：
+ * 回到前景、網路恢復、開著時每 5 分鐘向伺服器比對。新版安裝完會停在「等待」，
+ * 底部提示「有新版本可用」，按「更新」才啟用新版並重新載入。
+ * 第一次安裝（還沒有舊版控制頁面）不提示。
  */
 export function UpdateToast() {
   const stale = useUpdateAvailable();
+  const registrationRef = useRef<ServiceWorkerRegistration | null>(null);
 
   useEffect(() => {
-    if (stale) return;
+    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
     let cancelled = false;
-    async function check() {
-      const live = await fetchLiveVersion();
-      if (!cancelled && live !== null && live !== BUILD_ID) markStale();
+    const cleanups: Array<() => void> = [];
+
+    function watch(registration: ServiceWorkerRegistration) {
+      if (registration.waiting) markStale();
+      const onUpdateFound = () => {
+        const installing = registration.installing;
+        installing?.addEventListener("statechange", () => {
+          if (installing.state === "installed" && navigator.serviceWorker.controller) markStale();
+        });
+      };
+      registration.addEventListener("updatefound", onUpdateFound);
+      cleanups.push(() => registration.removeEventListener("updatefound", onUpdateFound));
     }
-    function onVisible() {
-      if (document.visibilityState === "visible") void check();
-    }
-    const timer = window.setInterval(() => void check(), CHECK_INTERVAL_MS);
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("online", check);
+
+    void navigator.serviceWorker
+      .register("/sw.js", { updateViaCache: "none" })
+      .then((registration) => {
+        if (cancelled) return;
+        registrationRef.current = registration;
+        watch(registration);
+        const check = () => void registration.update().catch(() => undefined); // 離線或網路慢就下次再問
+        const onVisible = () => {
+          if (document.visibilityState === "visible") check();
+        };
+        const timer = window.setInterval(check, CHECK_INTERVAL_MS);
+        document.addEventListener("visibilitychange", onVisible);
+        window.addEventListener("online", check);
+        cleanups.push(() => {
+          window.clearInterval(timer);
+          document.removeEventListener("visibilitychange", onVisible);
+          window.removeEventListener("online", check);
+        });
+      });
+
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("online", check);
+      cleanups.forEach((cleanup) => cleanup());
     };
-  }, [stale]);
+  }, []);
+
+  function applyUpdate() {
+    const waiting = registrationRef.current?.waiting;
+    if (!waiting) {
+      window.location.reload();
+      return;
+    }
+    navigator.serviceWorker.addEventListener("controllerchange", () => window.location.reload(), {
+      once: true,
+    });
+    waiting.postMessage("SKIP_WAITING");
+  }
 
   if (!stale) return null;
   return (
@@ -61,7 +84,7 @@ export function UpdateToast() {
         <span className="flex-1">有新版本可用</span>
         <button
           type="button"
-          onClick={() => window.location.reload()}
+          onClick={applyUpdate}
           className="min-h-10 rounded-xl bg-lemon px-4 font-black text-foreground"
         >
           更新
