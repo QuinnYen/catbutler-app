@@ -31,8 +31,8 @@ export const TOOL_SCOPES = {
   create_daily: "write",
   update_daily: "write",
   set_daily_done: "write",
-  archive_daily: "write",
-  unarchive_daily: "write",
+  trash_daily: "write",
+  restore_daily: "write",
 } as const satisfies Record<string, Scope>;
 
 export type ToolName = keyof typeof TOOL_SCOPES;

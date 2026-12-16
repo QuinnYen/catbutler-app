@@ -29,12 +29,12 @@ export type DailyInput = z.infer<typeof dailyInputSchema>;
 
 /**
  * `users/{uid}/dailies/{dailyId}` 文件的 schema。時間欄位的類別由呼叫端帶入
- * （瀏覽器端與 Admin SDK 的 Timestamp 是不同類別）。archivedAt 不為 null 代表已封存。
+ * （瀏覽器端與 Admin SDK 的 Timestamp 是不同類別）。purgeAt 不為 null 代表在垃圾桶，值是到期自動永久刪除的時間。
  */
 export function createDailyDocSchema<T extends z.ZodType>(timestamp: T) {
   return dailyInputSchema.extend({
     order: z.string().max(DAILY_ORDER_MAX),
-    archivedAt: timestamp.nullable(),
+    purgeAt: timestamp.nullable(),
     createdAt: timestamp,
     updatedAt: timestamp,
   });

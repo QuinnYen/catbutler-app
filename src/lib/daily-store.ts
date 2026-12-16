@@ -7,6 +7,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
   where,
   writeBatch,
@@ -17,6 +18,7 @@ import {
 import { dailyConverter, dailyLogConverter } from "@/lib/converters";
 import type { Daily, DailyDoc, DailyLogDoc } from "@/schemas/daily";
 import { dailyLogId, type DailyInput } from "@/schemas/daily-input";
+import { TRASH_DAYS } from "@/schemas/todo-input";
 
 /** Firestore 單一 batch 上限為 500 筆，這裡留餘裕。 */
 const BATCH_SIZE = 400;
@@ -62,7 +64,7 @@ export function createDaily(db: Firestore, uid: string, input: DailyInput): Prom
   return setDoc(doc(dailiesCol(db, uid)), {
     ...input,
     order: "",
-    archivedAt: null,
+    purgeAt: null,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
@@ -72,11 +74,18 @@ export function updateDaily(db: Firestore, uid: string, id: string, input: Daily
   return updateDoc(doc(db, "users", uid, "dailies", id), { ...input, updatedAt: serverTimestamp() });
 }
 
-export function setDailyArchived(db: Firestore, uid: string, id: string, archived: boolean): Promise<void> {
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** 刪除＝丟進垃圾桶；到期後由 Firestore TTL 永久刪除（規則容許一天的時鐘誤差）。 */
+export function trashDaily(db: Firestore, uid: string, id: string): Promise<void> {
   return updateDoc(doc(db, "users", uid, "dailies", id), {
-    archivedAt: archived ? serverTimestamp() : null,
+    purgeAt: Timestamp.fromMillis(Date.now() + TRASH_DAYS * DAY_MS),
     updatedAt: serverTimestamp(),
   });
+}
+
+export function restoreDaily(db: Firestore, uid: string, id: string): Promise<void> {
+  return updateDoc(doc(db, "users", uid, "dailies", id), { purgeAt: null, updatedAt: serverTimestamp() });
 }
 
 /** 打卡或取消打卡：文件 id 固定為 `{dailyId}_{date}`，重複打卡只會更新同一筆。 */
@@ -109,7 +118,7 @@ export async function setDailyOrders(
 }
 
 /**
- * 永久刪除：連同全部打卡歷史。歷史可能比監聽範圍更久，所以向伺服器查，先刪打卡、最後才刪項目本身。
+ * 永久刪除（只用在垃圾桶內）：連同全部打卡歷史。歷史可能比監聽範圍更久，所以向伺服器查，先刪打卡、最後才刪項目本身。
  */
 export async function deleteDaily(db: Firestore, uid: string, id: string): Promise<void> {
   const logs = await getDocs(query(logsCol(db, uid), where("dailyId", "==", id)));
@@ -119,4 +128,9 @@ export async function deleteDaily(db: Firestore, uid: string, id: string): Promi
     await batch.commit();
   }
   await deleteDoc(doc(db, "users", uid, "dailies", id));
+}
+
+/** 清空垃圾桶：永久刪除指定的項目（連同各自的打卡歷史）。 */
+export async function emptyDailyTrash(db: Firestore, uid: string, ids: readonly string[]): Promise<void> {
+  for (const id of ids) await deleteDaily(db, uid, id);
 }

@@ -37,10 +37,12 @@ import {
 import {
   createDaily,
   deleteDaily,
-  setDailyArchived,
+  emptyDailyTrash,
+  restoreDaily,
   setDailyDone,
   setDailyOrders,
   subscribeDailies,
+  trashDaily,
   updateDaily,
 } from "@/lib/daily-store";
 import { DAILY_NOTE_MAX, DAILY_ORDER_MAX, DAILY_TITLE_MAX, dailyLogId, type DailyInput } from "@/schemas/daily-input";
@@ -483,7 +485,7 @@ function rawDaily(overrides: Record<string, unknown> = {}): Record<string, unkno
   return {
     ...baseDaily,
     order: "",
-    archivedAt: null,
+    purgeAt: null,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
     ...overrides,
@@ -501,15 +503,15 @@ async function logIdsOf(uid: string): Promise<string[]> {
 }
 
 describe("dailies", () => {
-  it("本人可新增、修改、封存、還原、永久刪除，別人不行", async () => {
+  it("本人可新增、修改、丟進垃圾桶、還原、永久刪除，別人不行", async () => {
     const db = dbOf("alice");
     await assertSucceeds(createDaily(db, "alice", baseDaily));
     const [id] = await dailyIdsOf("alice");
     if (!id) throw new Error("沒有建立成功");
     await assertSucceeds(updateDaily(db, "alice", id, { ...baseDaily, title: "伸展", weekdays: [1, 3, 5] }));
-    await assertSucceeds(setDailyArchived(db, "alice", id, true));
-    await assertSucceeds(updateDaily(db, "alice", id, { ...baseDaily, title: "封存後仍可改名" }));
-    await assertSucceeds(setDailyArchived(db, "alice", id, false));
+    await assertSucceeds(trashDaily(db, "alice", id));
+    await assertSucceeds(restoreDaily(db, "alice", id));
+    await assertFails(trashDaily(dbOf("bob"), "alice", id));
     await assertFails(updateDaily(dbOf("bob"), "alice", id, baseDaily));
     await assertFails(getDoc(doc(dbOf("bob"), "users", "alice", "dailies", id)));
     await assertFails(getDoc(doc(env.unauthenticatedContext().firestore() as unknown as Firestore, "users", "alice", "dailies", id)));
@@ -526,7 +528,7 @@ describe("dailies", () => {
     await assertFails(setDoc(doc(col, "e"), rawDaily({ weekdays: [0, 1, 2, 3, 4, 5, 6, 0] })));
     await assertFails(setDoc(doc(col, "f"), rawDaily({ startDate: "12/16" })));
     await assertFails(setDoc(doc(col, "g"), rawDaily({ order: "x".repeat(DAILY_ORDER_MAX + 1) })));
-    await assertFails(setDoc(doc(col, "h"), rawDaily({ archivedAt: "yesterday" })));
+    await assertFails(setDoc(doc(col, "h"), rawDaily({ purgeAt: "yesterday" })));
     await assertFails(setDoc(doc(col, "i"), rawDaily({ extra: 1 })));
     await assertFails(setDoc(doc(col, "j"), { ...baseDaily, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
     await assertSucceeds(setDoc(doc(col, "k"), rawDaily()));
@@ -539,6 +541,24 @@ describe("dailies", () => {
     await assertSucceeds(setDoc(doc(col, "c"), rawDaily()));
     await assertFails(updateDoc(doc(col, "c"), { createdAt: Timestamp.fromMillis(0), updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(col, "c"), { title: "改" }));
+  });
+
+  it("purgeAt 必須約為現在加 30 天；垃圾桶的項目可還原、永久刪除、清空", async () => {
+    const db = dbOf("alice");
+    const col = collection(db, "users", "alice", "dailies");
+    const day = 24 * 60 * 60 * 1000;
+    await assertFails(setDoc(doc(col, "a"), rawDaily({ purgeAt: Timestamp.fromMillis(Date.now() + 5 * day) })));
+    await assertFails(setDoc(doc(col, "b"), rawDaily({ purgeAt: Timestamp.fromMillis(Date.now() + 60 * day) })));
+    await assertSucceeds(setDoc(doc(col, "c"), rawDaily({ purgeAt: Timestamp.fromMillis(Date.now() + 30 * day) })));
+    await createDaily(db, "alice", baseDaily);
+    const ids = await dailyIdsOf("alice");
+    const other = ids.find((id) => id !== "c") ?? "";
+    await setDailyDone(db, "alice", "c", "2026-12-16", true);
+    await assertSucceeds(restoreDaily(db, "alice", "c"));
+    await assertSucceeds(trashDaily(db, "alice", "c"));
+    await assertSucceeds(emptyDailyTrash(db, "alice", ["c"]));
+    expect(await dailyIdsOf("alice")).toEqual([other]);
+    expect(await logIdsOf("alice")).toEqual([]);
   });
 
   it("手動排序：order 為不超過上限的字串，可批次寫入", async () => {

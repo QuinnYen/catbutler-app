@@ -3,46 +3,44 @@
 import { useState } from "react";
 import { CloseIcon, RestoreIcon } from "@/components/icons";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/sheet";
-import { getDb } from "@/lib/firebase";
-import { deleteTodo, emptyTrash, restoreTodo } from "@/lib/todo-store";
-import { trashDaysLeft, trashedTodos } from "@/lib/todo-view";
-import type { Todo } from "@/schemas/todo";
-import { TRASH_DAYS } from "@/schemas/todo-input";
 
-interface TrashViewProps {
-  uid: string;
-  todos: readonly Todo[];
-  listNames: ReadonlyMap<string, string>;
-  onFail: (message: string) => void;
+/** 垃圾桶一列：待辦與每日項目共用。 */
+export interface TrashEntry {
+  id: string;
+  title: string;
+  /** 標題前的小標籤（待辦的分類名稱）。 */
+  label?: string;
+  daysLeft: number;
 }
 
-type Pending = { kind: "restore" | "delete"; todo: Todo } | { kind: "empty" };
+interface TrashViewProps {
+  /** 項目的稱呼，例如「待辦」「每日項目」，用在說明與確認文字。 */
+  noun: string;
+  retentionDays: number;
+  items: readonly TrashEntry[];
+  /** 動作都是樂觀的；失敗提示由呼叫端在 catch 處理。 */
+  onRestore: (id: string) => void;
+  onDelete: (id: string) => void;
+  onEmpty: () => void;
+}
+
+type Pending = { kind: "restore" | "delete"; entry: TrashEntry } | { kind: "empty" };
 
 /** 垃圾桶：還原、永久刪除、清空都先跳出確認框。 */
-export function TrashView({ uid, todos, listNames, onFail }: TrashViewProps) {
+export function TrashView({ noun, retentionDays, items, onRestore, onDelete, onEmpty }: TrashViewProps) {
   const [pending, setPending] = useState<Pending | null>(null);
-  const [now] = useState(() => Date.now());
-  const items = trashedTodos(todos, now);
 
-  function handleRestore(todo: Todo) {
+  function confirm(current: Pending) {
     setPending(null);
-    restoreTodo(getDb(), uid, todo.id).catch(() => onFail("還原失敗，已復原，請再試一次"));
-  }
-
-  function handleDelete(todo: Todo) {
-    setPending(null);
-    deleteTodo(getDb(), uid, todo.id).catch(() => onFail("刪除失敗，已復原，請再試一次"));
-  }
-
-  function handleEmpty() {
-    setPending(null);
-    emptyTrash(getDb(), uid).catch(() => onFail("清空失敗，已復原，請再試一次"));
+    if (current.kind === "restore") onRestore(current.entry.id);
+    else if (current.kind === "delete") onDelete(current.entry.id);
+    else onEmpty();
   }
 
   return (
     <section aria-label="垃圾桶" className="mt-4">
       <div className="flex items-center gap-2">
-        <p className="flex-1 text-sm">已刪除的待辦保留 {TRASH_DAYS} 天，到期自動永久刪除。</p>
+        <p className="flex-1 text-sm">已刪除的{noun}保留 {retentionDays} 天，到期自動永久刪除。</p>
         {items.length > 0 ? (
           <button
             type="button"
@@ -57,51 +55,48 @@ export function TrashView({ uid, todos, listNames, onFail }: TrashViewProps) {
         <p className="mt-8 text-center text-sm">垃圾桶是空的</p>
       ) : (
         <ul className="mt-3 grid gap-2.5">
-          {items.map((todo) => {
-            const listName = todo.listId ? listNames.get(todo.listId) : undefined;
-            return (
-              <li
-                key={todo.id}
-                className="neo-box flex items-center gap-2 !rounded-xl !p-2 !pl-3 !shadow-[2px_2px_0_var(--foreground)]"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2 text-sm font-bold">
-                    {listName ? (
-                      <span className="shrink-0 rounded-full border-2 border-foreground bg-lemon px-2 text-xs">
-                        {listName}
-                      </span>
-                    ) : null}
-                    <span className="min-w-0 break-words">{todo.title}</span>
-                  </span>
-                  <span className="block text-xs opacity-75">還剩 {trashDaysLeft(todo, now)} 天</span>
+          {items.map((entry) => (
+            <li
+              key={entry.id}
+              className="neo-box flex items-center gap-2 !rounded-xl !p-2 !pl-3 !shadow-[2px_2px_0_var(--foreground)]"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2 text-sm font-bold">
+                  {entry.label ? (
+                    <span className="shrink-0 rounded-full border-2 border-foreground bg-lemon px-2 text-xs">
+                      {entry.label}
+                    </span>
+                  ) : null}
+                  <span className="min-w-0 break-words">{entry.title}</span>
                 </span>
-                <button
-                  type="button"
-                  aria-label="還原"
-                  onClick={() => setPending({ kind: "restore", todo })}
-                  className="flex size-10 shrink-0 items-center justify-center rounded-xl border-[3px] border-foreground bg-mint"
-                >
-                  <RestoreIcon size={18} />
-                </button>
-                <button
-                  type="button"
-                  aria-label="永久刪除"
-                  onClick={() => setPending({ kind: "delete", todo })}
-                  className="flex size-10 shrink-0 items-center justify-center rounded-xl border-[3px] border-red-700 bg-white text-red-700"
-                >
-                  <CloseIcon size={18} />
-                </button>
-              </li>
-            );
-          })}
+                <span className="block text-xs opacity-75">還剩 {entry.daysLeft} 天</span>
+              </span>
+              <button
+                type="button"
+                aria-label="還原"
+                onClick={() => setPending({ kind: "restore", entry })}
+                className="flex size-10 shrink-0 items-center justify-center rounded-xl border-[3px] border-foreground bg-mint"
+              >
+                <RestoreIcon size={18} />
+              </button>
+              <button
+                type="button"
+                aria-label="永久刪除"
+                onClick={() => setPending({ kind: "delete", entry })}
+                className="flex size-10 shrink-0 items-center justify-center rounded-xl border-[3px] border-red-700 bg-white text-red-700"
+              >
+                <CloseIcon size={18} />
+              </button>
+            </li>
+          ))}
         </ul>
       )}
       <Sheet open={pending !== null} title="確認" onClose={() => setPending(null)}>
         {pending ? (
           <>
-            <SheetHeader title={confirmTitle(pending)} />
+            <SheetHeader title={confirmTitle(pending, noun)} />
             <SheetBody>
-              <p className="text-sm">{confirmMessage(pending)}</p>
+              <p className="text-sm">{confirmMessage(pending, noun)}</p>
             </SheetBody>
             <SheetFooter>
               <button
@@ -113,15 +108,9 @@ export function TrashView({ uid, todos, listNames, onFail }: TrashViewProps) {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  if (pending.kind === "restore") handleRestore(pending.todo);
-                  else if (pending.kind === "delete") handleDelete(pending.todo);
-                  else handleEmpty();
-                }}
+                onClick={() => confirm(pending)}
                 className={`min-h-11 flex-1 rounded-xl border-[3px] font-bold ${
-                  pending.kind === "restore"
-                    ? "border-foreground bg-mint"
-                    : "border-red-700 bg-red-700 text-white"
+                  pending.kind === "restore" ? "border-foreground bg-mint" : "border-red-700 bg-red-700 text-white"
                 }`}
               >
                 {pending.kind === "restore" ? "還原" : pending.kind === "delete" ? "永久刪除" : "清空"}
@@ -134,14 +123,14 @@ export function TrashView({ uid, todos, listNames, onFail }: TrashViewProps) {
   );
 }
 
-function confirmTitle(pending: Pending): string {
-  if (pending.kind === "restore") return "還原這個待辦？";
-  if (pending.kind === "delete") return "永久刪除這個待辦？";
+function confirmTitle(pending: Pending, noun: string): string {
+  if (pending.kind === "restore") return `還原這個${noun}？`;
+  if (pending.kind === "delete") return `永久刪除這個${noun}？`;
   return "清空垃圾桶？";
 }
 
-function confirmMessage(pending: Pending): string {
-  if (pending.kind === "restore") return `「${pending.todo.title}」會回到待辦清單。`;
-  if (pending.kind === "delete") return `「${pending.todo.title}」刪除後無法復原。`;
-  return "垃圾桶內所有待辦都會永久刪除，無法復原。";
+function confirmMessage(pending: Pending, noun: string): string {
+  if (pending.kind === "restore") return `「${pending.entry.title}」會回到${noun}清單。`;
+  if (pending.kind === "delete") return `「${pending.entry.title}」刪除後無法復原。`;
+  return `垃圾桶內所有${noun}都會永久刪除，無法復原。`;
 }

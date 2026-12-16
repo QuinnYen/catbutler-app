@@ -2,7 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { STREAK_WINDOW_DAYS, addDays, isDue, rangeStats, sortDailies, statusRange } from "@/lib/daily-calc";
 import { todayTaipei } from "@/lib/date";
 import {
-  archiveDailyInputSchema,
+  restoreDailyInputSchema,
   createDailyInputSchema,
   dailyOutputSchema,
   getDailyInputSchema,
@@ -10,7 +10,7 @@ import {
   listDailiesInputSchema,
   listDailiesOutputSchema,
   setDailyDoneInputSchema,
-  unarchiveDailyInputSchema,
+  trashDailyInputSchema,
   updateDailyInputSchema,
 } from "@/schemas/mcp";
 import {
@@ -18,8 +18,11 @@ import {
   readDailies,
   readDaily,
   readDoneDates,
-  setDailyArchived,
+  inTrashNow,
+  isGone,
+  restoreDaily,
   setDailyDone,
+  trashDaily,
   updateDaily,
   type ServerDaily,
 } from "@/server/dailies";
@@ -44,18 +47,18 @@ export function registerDailyTools(server: McpServer, session: McpSession): void
   async function dailyResult(daily: ServerDaily) {
     const today = todayTaipei();
     const done = await readDoneDates(uid, addDays(today, -STREAK_WINDOW_DAYS));
-    return ok({ daily: toDailySummary(daily, done.get(daily.id) ?? new Set(), today, today) });
+    return ok({ daily: toDailySummary(daily, done.get(daily.id) ?? new Set(), today, today, Date.now()) });
   }
 
   server.registerTool(
     "list_dailies",
     {
-      description: `列出每日項目。預設只列今天有排程的項目，並回報今天已打卡幾個；date 可查今天或之前 119 天內的某一天，scope: "all" 列出全部項目。每項附連續天數與最近 7 天的狀況。${NOUN}${DATA_NOTICE}`,
+      description: `列出每日項目。預設只列今天有排程的項目，並回報今天已打卡幾個；date 可查今天或之前 119 天內的某一天，scope: "all" 列出全部項目；includeTrash: true 會一併列出垃圾桶內的。每項附連續天數與最近 7 天的狀況。${NOUN}${DATA_NOTICE}`,
       inputSchema: listDailiesInputSchema,
       outputSchema: listDailiesOutputSchema,
       annotations: { readOnlyHint: true },
     },
-    read(async ({ date, scope, includeArchived }) => {
+    read(async ({ date, scope, includeTrash }) => {
       const today = todayTaipei();
       const day = date ?? today;
       if (day > today || day < addDays(today, -(STREAK_WINDOW_DAYS - 1))) {
@@ -63,14 +66,15 @@ export function registerDailyTools(server: McpServer, session: McpSession): void
       }
       const [dailies, done] = await Promise.all([readDailies(uid), readDoneDates(uid, addDays(today, -STREAK_WINDOW_DAYS))]);
       const empty: ReadonlySet<string> = new Set();
-      const open = sortDailies(dailies.filter((d) => d.archivedAt === null));
+      const now = Date.now();
+      const open = sortDailies(dailies.filter((d) => d.purgeAt === null));
       const scheduled = open.filter((d) => isDue(d, day));
-      const shown = sortDailies(dailies.filter((d) => includeArchived || d.archivedAt === null)).filter(
+      const shown = sortDailies(dailies.filter((d) => d.purgeAt === null || (includeTrash && inTrashNow(d, now)))).filter(
         (d) => scope === "all" || isDue(d, day),
       );
       return ok({
         date: day,
-        dailies: shown.map((d) => toDailySummary(d, done.get(d.id) ?? empty, day, today)),
+        dailies: shown.map((d) => toDailySummary(d, done.get(d.id) ?? empty, day, today, now)),
         scheduledCount: scheduled.length,
         doneCount: scheduled.filter((d) => done.get(d.id)?.has(day)).length,
       });
@@ -80,20 +84,21 @@ export function registerDailyTools(server: McpServer, session: McpSession): void
   server.registerTool(
     "get_daily",
     {
-      description: `用 id 取得單一每日項目（含已封存的），附最近 days 天（預設 30，最多 120）的每日狀況與完成率。${NOUN}${DATA_NOTICE}`,
+      description: `用 id 取得單一每日項目（在垃圾桶的也能取得，inTrash 會是 true），附最近 days 天（預設 30，最多 120）的每日狀況與完成率。${NOUN}${DATA_NOTICE}`,
       inputSchema: getDailyInputSchema,
       outputSchema: getDailyOutputSchema,
       annotations: { readOnlyHint: true },
     },
     read(async ({ id, days }) => {
       const daily = await readDaily(uid, id);
-      if (daily === null) throw new ToolInputError(NOT_FOUND);
+      const now = Date.now();
+      if (daily === null || isGone(daily, now)) throw new ToolInputError(NOT_FOUND);
       const today = todayTaipei();
       const done = (await readDoneDates(uid, addDays(today, -STREAK_WINDOW_DAYS))).get(id) ?? new Set<string>();
       const history = statusRange(daily, done, today, days, today);
       const stats = rangeStats(history);
       return ok({
-        daily: toDailySummary(daily, done, today, today),
+        daily: toDailySummary(daily, done, today, today, now),
         history,
         stats: { ...stats, ratePercent: stats.scheduled === 0 ? null : Math.round((stats.done / stats.scheduled) * 100) },
       });
@@ -114,7 +119,7 @@ export function registerDailyTools(server: McpServer, session: McpSession): void
   server.registerTool(
     "update_daily",
     {
-      description: `修改每日項目：只傳要改的欄位，沒傳的維持原樣。改星期會用新排程重算整段歷史的連續天數。已封存的不能修改。${DATA_NOTICE}`,
+      description: `修改每日項目：只傳要改的欄位，沒傳的維持原樣。改星期會用新排程重算整段歷史的連續天數。垃圾桶內的不能修改。${DATA_NOTICE}`,
       inputSchema: updateDailyInputSchema,
       outputSchema: dailyOutputSchema,
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
@@ -125,7 +130,7 @@ export function registerDailyTools(server: McpServer, session: McpSession): void
   server.registerTool(
     "set_daily_done",
     {
-      description: `替每日項目打卡（done: true）或取消打卡（done: false）。date 省略代表今天；最多可補打卡到 7 天前，且那天必須有排程，否則會回傳錯誤。重複呼叫結果相同。已封存的項目不能打卡。`,
+      description: `替每日項目打卡（done: true）或取消打卡（done: false）。date 省略代表今天；最多可補打卡到 7 天前，且那天必須有排程，否則會回傳錯誤。重複呼叫結果相同。垃圾桶內的項目不能打卡。`,
       inputSchema: setDailyDoneInputSchema,
       outputSchema: dailyOutputSchema,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
@@ -134,24 +139,24 @@ export function registerDailyTools(server: McpServer, session: McpSession): void
   );
 
   server.registerTool(
-    "archive_daily",
+    "trash_daily",
     {
-      description: "封存每日項目：不再出現在今天的清單，歷史打卡都保留，可用 unarchive_daily 還原。此工具無法永久刪除。",
-      inputSchema: archiveDailyInputSchema,
+      description: "把每日項目丟進垃圾桶（保留 30 天，期間可用 restore_daily 還原，到期自動永久刪除；歷史打卡保留）。此工具無法永久刪除。",
+      inputSchema: trashDailyInputSchema,
       outputSchema: dailyOutputSchema,
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     },
-    write(async ({ id }) => dailyResult(await setDailyArchived(uid, id, true, audit("archive_daily")))),
+    write(async ({ id }) => dailyResult(await trashDaily(uid, id, audit("trash_daily")))),
   );
 
   server.registerTool(
-    "unarchive_daily",
+    "restore_daily",
     {
-      description: "還原已封存的每日項目。",
-      inputSchema: unarchiveDailyInputSchema,
+      description: "把垃圾桶內的每日項目還原。",
+      inputSchema: restoreDailyInputSchema,
       outputSchema: dailyOutputSchema,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },
-    write(async ({ id }) => dailyResult(await setDailyArchived(uid, id, false, audit("unarchive_daily")))),
+    write(async ({ id }) => dailyResult(await restoreDaily(uid, id, audit("restore_daily")))),
   );
 }

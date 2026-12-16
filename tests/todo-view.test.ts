@@ -6,7 +6,7 @@ import {
   reorderedOrders,
   searchTodos,
   trashDaysLeft,
-  trashedTodos,
+  trashedItems,
   visibleTodos,
   type ListFilter,
 } from "@/lib/todo-view";
@@ -171,7 +171,7 @@ describe("垃圾桶", () => {
 
   it("一般檢視不含垃圾桶，垃圾桶最近刪除的在前並隱藏已過期的", () => {
     expect(visibleTodos(items, "all", ALL, today).map((t) => t.id)).toEqual(["正常"]);
-    expect(trashedTodos(items, now).map((t) => t.id)).toEqual(["剛刪", "快到期"]);
+    expect(trashedItems(items, now).map((t) => t.id)).toEqual(["剛刪", "快到期"]);
   });
 
   it("還剩天數至少 1", () => {

@@ -114,14 +114,14 @@ service cloud.firestore {
     }
 
     function dailyValid(d) {
-      return d.keys().hasOnly(['title', 'note', 'weekdays', 'startDate', 'order', 'archivedAt', 'createdAt', 'updatedAt'])
-        && d.keys().hasAll(['title', 'note', 'weekdays', 'startDate', 'order', 'archivedAt', 'createdAt', 'updatedAt'])
+      return d.keys().hasOnly(['title', 'note', 'weekdays', 'startDate', 'order', 'purgeAt', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['title', 'note', 'weekdays', 'startDate', 'order', 'purgeAt', 'createdAt', 'updatedAt'])
         && d.title is string && d.title.size() >= 1 && d.title.size() <= 100
         && d.note is string && d.note.size() <= 500
         && validWeekdays(d.weekdays)
         && d.startDate is string && d.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && d.order is string && d.order.size() <= 16
-        && (d.archivedAt == null || d.archivedAt is timestamp)
+        && validPurgeAt(d.purgeAt)
         && d.updatedAt == request.time;
     }
 

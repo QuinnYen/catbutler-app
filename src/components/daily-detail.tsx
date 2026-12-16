@@ -39,11 +39,10 @@ interface DailyDetailProps {
   today: string;
   /** 打卡或取消指定日期（只會在補打卡範圍內呼叫）。 */
   onToggleDate: (daily: Daily, date: string, done: boolean) => void;
-  onEdit: () => void;
 }
 
 /** 項目詳情：連續天數、本月與近 30 天統計、5 週的月曆熱度圖（過去 7 天可補打卡或取消）。 */
-export function DailyDetail({ daily, doneDates, today, onToggleDate, onEdit }: DailyDetailProps) {
+export function DailyDetail({ daily, doneDates, today, onToggleDate }: DailyDetailProps) {
   const streak = currentStreak(daily, doneDates, today);
   const weekEnd = addDays(today, 6 - weekdayOf(today));
   const cells = statusRange(daily, doneDates, weekEnd, WEEKS * 7, today);
@@ -116,12 +115,6 @@ export function DailyDetail({ daily, doneDates, today, onToggleDate, onEdit }: D
       <p className="mt-2 text-xs font-bold opacity-75">
         可以點今天與過去 {BACKFILL_DAYS} 天內的格子補打卡或取消，更早的只能看。
       </p>
-
-      <div className="mt-4 flex gap-2.5">
-        <button type="button" onClick={onEdit} className="neo-btn rounded-full shadow-[3px_3px_0_var(--foreground)]">
-          編輯
-        </button>
-      </div>
     </section>
   );
 }

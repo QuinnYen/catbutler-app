@@ -2,28 +2,29 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { DailyArchiveView } from "@/components/daily-archive-view";
 import { doneDatesOf, useDailyData } from "@/components/daily-data";
 import { DailyDetail } from "@/components/daily-detail";
 import { DailyEditor } from "@/components/daily-editor";
 import { DailyRow } from "@/components/daily-row";
-import { ArchiveIcon, MoreIcon, SortIcon } from "@/components/icons";
+import { MoreIcon, SortIcon, TrashIcon } from "@/components/icons";
 import { MenuItem, PopoverMenu } from "@/components/popover-menu";
 import { Sheet } from "@/components/sheet";
 import { SortableDailyList } from "@/components/sortable-daily-list";
+import { TrashView } from "@/components/trash-view";
 import { useUpdateAvailable } from "@/components/update-toast";
 import { isDue, sortDailies, weekdayChar, weekdayOf } from "@/lib/daily-calc";
-import { setDailyDone, setDailyOrders } from "@/lib/daily-store";
+import { deleteDaily, emptyDailyTrash, restoreDaily, setDailyDone, setDailyOrders } from "@/lib/daily-store";
 import { getDb } from "@/lib/firebase";
-import { reorderedOrders } from "@/lib/todo-view";
+import { reorderedOrders, trashDaysLeft, trashedItems } from "@/lib/todo-view";
 import { useToday } from "@/lib/use-today";
 import type { Daily } from "@/schemas/daily";
+import { TRASH_DAYS } from "@/schemas/todo-input";
 
 interface DailyBoardProps {
   uid: string;
 }
 
-type Screen = { kind: "main" } | { kind: "detail"; id: string } | { kind: "archived" };
+type Screen = { kind: "main" } | { kind: "detail"; id: string } | { kind: "trash" };
 type EditorState = { mode: "new" } | { mode: "edit"; id: string };
 
 const ICON_BUTTON =
@@ -43,8 +44,10 @@ export function DailyBoard({ uid }: DailyBoardProps) {
   const [reordering, setReordering] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const active = useMemo(() => sortDailies((data?.dailies ?? []).filter((d) => d.archivedAt === null)), [data]);
-  const archived = useMemo(() => sortDailies((data?.dailies ?? []).filter((d) => d.archivedAt !== null)), [data]);
+  // 垃圾桶「已過期」的判斷以載入頁面的時間為準（同待辦）；TTL 本來就最多晚一天才刪。
+  const [loadedAt] = useState(() => Date.now());
+  const active = useMemo(() => sortDailies((data?.dailies ?? []).filter((d) => d.purgeAt === null)), [data]);
+  const trashed = useMemo(() => trashedItems(data?.dailies ?? [], loadedAt), [data, loadedAt]);
   const dueToday = useMemo(() => active.filter((d) => isDue(d, today)), [active, today]);
   const notDueToday = useMemo(() => active.filter((d) => !isDue(d, today)), [active, today]);
 
@@ -93,16 +96,23 @@ export function DailyBoard({ uid }: DailyBoardProps) {
             ‹ 返回
           </button>
           <h1 className="min-w-0 flex-1 break-words text-2xl font-black leading-tight">{detailDaily.title}</h1>
+          <button
+            type="button"
+            onClick={() => setEditor({ mode: "edit", id: detailDaily.id })}
+            className="neo-btn rounded-full bg-brand shadow-[3px_3px_0_var(--foreground)]"
+          >
+            編輯
+          </button>
         </header>
       );
     }
-    if (screen.kind === "archived") {
+    if (screen.kind === "trash") {
       return (
         <header className="flex items-center gap-3">
           <button type="button" onClick={() => setScreen({ kind: "main" })} className={BACK_BUTTON}>
             ‹ 返回
           </button>
-          <h1 className="flex-1 text-2xl font-black">已封存</h1>
+          <h1 className="flex-1 text-2xl font-black">垃圾桶</h1>
         </header>
       );
     }
@@ -112,41 +122,35 @@ export function DailyBoard({ uid }: DailyBoardProps) {
           ‹ 首頁
         </Link>
         <h1 className="min-w-0 flex-1 whitespace-nowrap text-2xl font-black">每日項目</h1>
-        {reordering ? (
-          <button type="button" onClick={() => setReordering(false)} className="neo-btn rounded-full bg-lemon shadow-[3px_3px_0_var(--foreground)]">
-            完成
-          </button>
-        ) : (
-          <PopoverMenu trigger={<MoreIcon />} triggerLabel="更多" triggerClassName={ICON_BUTTON} panelClassName="right-0 w-56">
-            {(close) => (
-              <>
-                <MenuItem
-                  onSelect={() => {
-                    setReordering(true);
-                    close();
-                  }}
-                >
-                  <SortIcon />
-                  整理順序
-                </MenuItem>
-                <MenuItem
-                  onSelect={() => {
-                    setScreen({ kind: "archived" });
-                    close();
-                  }}
-                >
-                  <ArchiveIcon />
-                  已封存
-                  {archived.length > 0 ? (
-                    <span className="ml-auto rounded-full border-2 border-foreground bg-lemon px-2 text-xs">
-                      {archived.length}
-                    </span>
-                  ) : null}
-                </MenuItem>
-              </>
-            )}
-          </PopoverMenu>
-        )}
+        <button
+          type="button"
+          aria-label={reordering ? "排序中，點一下結束" : "調整順序"}
+          aria-pressed={reordering}
+          title={reordering ? "按住右側三槓拖曳排序" : "調整順序"}
+          onClick={() => setReordering(!reordering)}
+          className={`flex size-11 shrink-0 items-center justify-center rounded-xl border-[3px] border-foreground shadow-[3px_3px_0_var(--foreground)] ${
+            reordering ? "bg-lemon" : "bg-white"
+          }`}
+        >
+          <SortIcon />
+        </button>
+        <PopoverMenu trigger={<MoreIcon />} triggerLabel="更多" triggerClassName={ICON_BUTTON} panelClassName="right-0 w-56">
+          {(close) => (
+            <MenuItem
+              onSelect={() => {
+                setReordering(false);
+                setScreen({ kind: "trash" });
+                close();
+              }}
+            >
+              <TrashIcon />
+              垃圾桶
+              {trashed.length > 0 ? (
+                <span className="ml-auto rounded-full border-2 border-foreground bg-lemon px-2 text-xs">{trashed.length}</span>
+              ) : null}
+            </MenuItem>
+          )}
+        </PopoverMenu>
       </header>
     );
   }
@@ -161,7 +165,25 @@ export function DailyBoard({ uid }: DailyBoardProps) {
       {!loadError && data === null ? <p className="mt-6 text-sm">載入每日項目中…</p> : null}
       {actionError ? <p className="mt-3 text-sm font-bold text-red-700">{actionError}</p> : null}
 
-      {ready && screen.kind === "archived" ? <DailyArchiveView uid={uid} archived={archived} onFail={fail} /> : null}
+      {ready && screen.kind === "trash" ? (
+        <TrashView
+          noun="每日項目"
+          retentionDays={TRASH_DAYS}
+          items={trashed.map((daily) => ({ id: daily.id, title: daily.title, daysLeft: trashDaysLeft(daily, loadedAt) }))}
+          onRestore={(id) => {
+            setActionError(null);
+            restoreDaily(getDb(), uid, id).catch(() => fail("還原失敗，已復原，請再試一次"));
+          }}
+          onDelete={(id) => {
+            setActionError(null);
+            deleteDaily(getDb(), uid, id).catch(() => fail("刪除失敗，請檢查網路後再試一次"));
+          }}
+          onEmpty={() => {
+            setActionError(null);
+            emptyDailyTrash(getDb(), uid, trashed.map((d) => d.id)).catch(() => fail("清空失敗，請檢查網路後再試一次"));
+          }}
+        />
+      ) : null}
 
       {ready && screen.kind === "detail" && detailDaily ? (
         <DailyDetail
@@ -169,7 +191,6 @@ export function DailyBoard({ uid }: DailyBoardProps) {
           doneDates={datesOf(detailDaily.id)}
           today={today}
           onToggleDate={handleToggleDate}
-          onEdit={() => setEditor({ mode: "edit", id: detailDaily.id })}
         />
       ) : null}
 
@@ -177,7 +198,7 @@ export function DailyBoard({ uid }: DailyBoardProps) {
         <section className="mt-4" aria-label="每日項目">
           {reordering ? (
             <>
-              <p className="text-sm font-bold">按住右側三槓拖曳，調整順序。</p>
+              <p className="text-sm font-bold">按住右側三槓拖曳調整順序，完成後再按一次排序鈕。</p>
               <SortableDailyList dailies={active} doneDatesOf={datesOf} today={today} onOpen={openDetail} onReorder={handleReorder} />
             </>
           ) : (

@@ -115,11 +115,3 @@ export function CheckIcon(props: IconProps) {
     </Svg>
   );
 }
-
-export function ArchiveIcon(props: IconProps) {
-  return (
-    <Svg size={props.size ?? 18}>
-      <path d="M3 5h18v4H3zM5 9v10h14V9M10 13h4" />
-    </Svg>
-  );
-}

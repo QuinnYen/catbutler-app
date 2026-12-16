@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { todayTaipei } from "@/lib/date";
-import { searchTodos, trashedTodos, visibleTodos, type ListFilter } from "@/lib/todo-view";
+import { searchTodos, trashedItems, visibleTodos, type ListFilter } from "@/lib/todo-view";
 import {
   getTodayInputSchema,
   getTodayOutputSchema,
@@ -136,7 +136,7 @@ export function registerTodoReadTools(server: McpServer, session: McpSession): v
     read(async ({ limit }) => {
       const [todos, lists] = await Promise.all([readTodos(uid), readLists(uid)]);
       const now = Date.now();
-      const trashed = trashedTodos(todos, now);
+      const trashed = trashedItems(todos, now);
       const names = listNameMap(lists);
       return ok({ todos: trashed.slice(0, limit).map((todo) => toSummary(todo, names, now)), total: trashed.length });
     }),

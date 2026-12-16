@@ -15,6 +15,9 @@ import { todayTaipei } from "@/lib/date";
 import { getDb } from "@/lib/firebase";
 import { readSortMode, subscribeSortMode, writeSortMode } from "@/lib/sort-pref";
 import {
+  deleteTodo,
+  emptyTrash,
+  restoreTodo,
   setTodoDone,
   setTodoImportant,
   setTodoOrders,
@@ -26,13 +29,15 @@ import {
   TODO_VIEWS,
   reorderedOrders,
   searchTodos,
-  trashedTodos,
+  trashDaysLeft,
+  trashedItems,
   visibleTodos,
   type ListFilter,
   type SortMode,
   type TodoViewKey,
 } from "@/lib/todo-view";
 import type { Todo, TodoList } from "@/schemas/todo";
+import { TRASH_DAYS } from "@/schemas/todo-input";
 
 interface TodoBoardProps {
   uid: string;
@@ -112,7 +117,7 @@ export function TodoBoard({ uid }: TodoBoardProps) {
     () => (todos && screen === "search" ? searchTodos(todos, query, listNames) : []),
     [todos, screen, query, listNames],
   );
-  const trashCount = todos ? trashedTodos(todos, loadedAt).length : 0;
+  const trashCount = todos ? trashedItems(todos, loadedAt).length : 0;
   const editingTodo =
     todoSheet?.mode === "edit" ? (todos?.find((todo) => todo.id === todoSheet.id) ?? null) : null;
   const todoSheetOpen = todoSheet?.mode === "new" || (todoSheet?.mode === "edit" && editingTodo !== null);
@@ -274,7 +279,28 @@ export function TodoBoard({ uid }: TodoBoardProps) {
       {actionError ? <p className="mt-3 text-sm font-bold text-red-700">{actionError}</p> : null}
 
       {ready && screen === "trash" ? (
-        <TrashView uid={uid} todos={todos} listNames={listNames} onFail={setActionError} />
+        <TrashView
+          noun="待辦"
+          retentionDays={TRASH_DAYS}
+          items={trashedItems(todos, loadedAt).map((todo) => ({
+            id: todo.id,
+            title: todo.title,
+            label: todo.listId ? listNames.get(todo.listId) : undefined,
+            daysLeft: trashDaysLeft(todo, loadedAt),
+          }))}
+          onRestore={(id) => {
+            setActionError(null);
+            restoreTodo(getDb(), uid, id).catch(() => setActionError("還原失敗，已復原，請再試一次"));
+          }}
+          onDelete={(id) => {
+            setActionError(null);
+            deleteTodo(getDb(), uid, id).catch(() => setActionError("刪除失敗，已復原，請再試一次"));
+          }}
+          onEmpty={() => {
+            setActionError(null);
+            emptyTrash(getDb(), uid).catch(() => setActionError("清空失敗，已復原，請再試一次"));
+          }}
+        />
       ) : null}
 
       {ready && screen === "search" ? (

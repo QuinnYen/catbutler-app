@@ -75,7 +75,7 @@ function useDailyProgress(uid: string): { done: number; total: number } | null {
   const { data } = useDailyData(uid);
   const today = useToday();
   if (data === null) return null;
-  const due = data.dailies.filter((d) => d.archivedAt === null && isDue(d, today));
+  const due = data.dailies.filter((d) => d.purgeAt === null && isDue(d, today));
   return { done: due.filter((d) => doneDatesOf(data, d.id).has(today)).length, total: due.length };
 }
 

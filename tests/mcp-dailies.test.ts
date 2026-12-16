@@ -1,3 +1,4 @@
+import { Timestamp } from "firebase-admin/firestore";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { POST as mcpPost } from "@/app/mcp/route";
 import { addDays, weekdayOf } from "@/lib/daily-calc";
@@ -12,7 +13,8 @@ interface Summary {
   note: string;
   weekdays: number[];
   startDate: string;
-  archived: boolean;
+  inTrash: boolean;
+  trashExpiresAt: string | null;
   scheduledOnDate: boolean;
   doneOnDate: boolean;
   streak: { days: number; capped: boolean };
@@ -73,15 +75,16 @@ describe("create_daily", () => {
       note: "",
       weekdays: [0, 1, 2, 3, 4, 5, 6],
       startDate: TODAY,
-      archived: false,
+      inTrash: false,
+      trashExpiresAt: null,
       scheduledOnDate: true,
       doneOnDate: false,
       streak: { days: 0, capped: false },
     });
     expect(daily.recent).toHaveLength(7);
     const raw = (await db().collection("users").doc("alice").collection("dailies").doc(daily.id).get()).data();
-    expect(Object.keys(raw ?? {}).sort()).toEqual(["archivedAt", "createdAt", "note", "order", "startDate", "title", "updatedAt", "weekdays"]);
-    expect(raw).toMatchObject({ order: "", archivedAt: null });
+    expect(Object.keys(raw ?? {}).sort()).toEqual(["createdAt", "note", "order", "purgeAt", "startDate", "title", "updatedAt", "weekdays"]);
+    expect(raw).toMatchObject({ order: "", purgeAt: null });
   });
 
   it("驗證失敗時回 isError 並說明原因，不寫入", async () => {
@@ -129,13 +132,17 @@ describe("list_dailies 與 get_daily", () => {
     expect(message(await callTool(alice, "list_dailies", { date: addDays(TODAY, -120) }))).toContain("今天或之前");
   });
 
-  it("已封存的預設不列，includeArchived 才列", async () => {
-    const daily = dailyOf(await callTool(alice, "create_daily", { title: "要封存的" }));
-    await callTool(alice, "archive_daily", { id: daily.id });
+  it("垃圾桶內的預設不列，includeTrash 才列；已過期的視同不存在", async () => {
+    const daily = dailyOf(await callTool(alice, "create_daily", { title: "要丟的" }));
+    await callTool(alice, "trash_daily", { id: daily.id });
     expect(((await callTool(alice, "list_dailies", { scope: "all" })).structuredContent as { dailies: Summary[] }).dailies).toEqual([]);
-    const withArchived = (await callTool(alice, "list_dailies", { scope: "all", includeArchived: true })).structuredContent as { dailies: Summary[]; scheduledCount: number };
-    expect(withArchived.dailies.map((d) => d.archived)).toEqual([true]);
-    expect(withArchived.scheduledCount).toBe(0);
+    const withTrash = (await callTool(alice, "list_dailies", { scope: "all", includeTrash: true })).structuredContent as { dailies: Summary[]; scheduledCount: number };
+    expect(withTrash.dailies.map((d) => d.inTrash)).toEqual([true]);
+    expect(withTrash.scheduledCount).toBe(0);
+    await db().collection("users").doc("alice").collection("dailies").doc(daily.id).update({ purgeAt: Timestamp.fromMillis(Date.now() - 1000) });
+    expect(((await callTool(alice, "list_dailies", { scope: "all", includeTrash: true })).structuredContent as { dailies: Summary[] }).dailies).toEqual([]);
+    expect(message(await callTool(alice, "get_daily", { id: daily.id }))).toBe("找不到這個每日項目");
+    expect(message(await callTool(alice, "restore_daily", { id: daily.id }))).toBe("找不到這個每日項目");
   });
 
   it("get_daily：歷史、完成率與連續天數", async () => {
@@ -183,15 +190,15 @@ describe("set_daily_done", () => {
     expect(await logIds("alice")).toEqual([dailyLogId(daily.id, addDays(TODAY, -7))]);
   });
 
-  it("已封存的不能打卡", async () => {
+  it("垃圾桶內的不能打卡", async () => {
     const daily = dailyOf(await callTool(alice, "create_daily", { title: "每天" }));
-    await callTool(alice, "archive_daily", { id: daily.id });
-    expect(message(await callTool(alice, "set_daily_done", { id: daily.id, done: true }))).toContain("已封存");
+    await callTool(alice, "trash_daily", { id: daily.id });
+    expect(message(await callTool(alice, "set_daily_done", { id: daily.id, done: true }))).toContain("垃圾桶");
     expect(await logIds("alice")).toEqual([]);
   });
 });
 
-describe("update_daily、archive_daily、unarchive_daily", () => {
+describe("update_daily、trash_daily、restore_daily", () => {
   it("只改傳入的欄位；合併後整份重新驗證", async () => {
     const daily = dailyOf(await callTool(alice, "create_daily", { title: "伸展", note: "舊備註" }));
     const updated = dailyOf(await callTool(alice, "update_daily", { id: daily.id, weekdays: [1, 3, 5] }));
@@ -201,14 +208,20 @@ describe("update_daily、archive_daily、unarchive_daily", () => {
     expect(dailyOf(await callTool(alice, "get_daily", { id: daily.id })).weekdays).toEqual([1, 3, 5]);
   });
 
-  it("封存與還原冪等，封存後不能修改，歷史保留", async () => {
+  it("丟垃圾桶與還原冪等，垃圾桶內不能修改，歷史保留，purgeAt 約為 30 天後", async () => {
     const daily = dailyOf(await callTool(alice, "create_daily", { title: "每天" }));
     await callTool(alice, "set_daily_done", { id: daily.id, done: true });
-    expect(dailyOf(await callTool(alice, "archive_daily", { id: daily.id })).archived).toBe(true);
-    expect(dailyOf(await callTool(alice, "archive_daily", { id: daily.id })).archived).toBe(true);
-    expect(message(await callTool(alice, "update_daily", { id: daily.id, title: "改" }))).toContain("已封存");
-    const restored = dailyOf(await callTool(alice, "unarchive_daily", { id: daily.id }));
-    expect(restored).toMatchObject({ archived: false, doneOnDate: true, streak: { days: 1 } });
+    const trashed = dailyOf(await callTool(alice, "trash_daily", { id: daily.id }));
+    expect(trashed.inTrash).toBe(true);
+    const days = (Date.parse(trashed.trashExpiresAt ?? "") - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(29.9);
+    expect(days).toBeLessThan(30.1);
+    expect(dailyOf(await callTool(alice, "trash_daily", { id: daily.id })).trashExpiresAt).toBe(trashed.trashExpiresAt);
+    expect(message(await callTool(alice, "update_daily", { id: daily.id, title: "改" }))).toContain("垃圾桶");
+    expect(dailyOf(await callTool(alice, "get_daily", { id: daily.id })).inTrash).toBe(true);
+    const restored = dailyOf(await callTool(alice, "restore_daily", { id: daily.id }));
+    expect(restored).toMatchObject({ inTrash: false, trashExpiresAt: null, doneOnDate: true, streak: { days: 1 } });
+    expect(dailyOf(await callTool(alice, "restore_daily", { id: daily.id })).inTrash).toBe(false);
     expect(await logIds("alice")).toEqual([dailyLogId(daily.id, TODAY)]);
   });
 });
@@ -220,17 +233,17 @@ describe("使用者隔離與 scope", () => {
       ["get_daily", { id: daily.id }],
       ["update_daily", { id: daily.id, title: "駭" }],
       ["set_daily_done", { id: daily.id, done: true }],
-      ["archive_daily", { id: daily.id }],
-      ["unarchive_daily", { id: daily.id }],
+      ["trash_daily", { id: daily.id }],
+      ["restore_daily", { id: daily.id }],
     ] as const) {
       expect(message(await callTool(bob, tool, args)), tool).toBe("找不到這個每日項目");
     }
     expect(await logIds("alice")).toEqual([]);
     expect(await logIds("bob")).toEqual([]);
-    const bobList = (await callTool(bob, "list_dailies", { scope: "all", includeArchived: true })).structuredContent as { dailies: Summary[] };
+    const bobList = (await callTool(bob, "list_dailies", { scope: "all", includeTrash: true })).structuredContent as { dailies: Summary[] };
     expect(bobList.dailies).toEqual([]);
     const after = dailyOf(await callTool(alice, "get_daily", { id: daily.id }));
-    expect(after).toMatchObject({ title: "Alice 的習慣", archived: false });
+    expect(after).toMatchObject({ title: "Alice 的習慣", inTrash: false });
   });
 
   it("只有 read scope 的授權：可讀取，寫入被 403 擋下", async () => {

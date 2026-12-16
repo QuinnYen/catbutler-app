@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { SheetBody, SheetFooter, SheetHeader } from "@/components/sheet";
 import { WEEKDAY_ORDER, weekdayChar } from "@/lib/daily-calc";
-import { createDaily, setDailyArchived, updateDaily } from "@/lib/daily-store";
+import { createDaily, trashDaily, updateDaily } from "@/lib/daily-store";
 import { getDb } from "@/lib/firebase";
 import type { Daily } from "@/schemas/daily";
 import { ALL_WEEKDAYS, DAILY_NOTE_MAX, DAILY_TITLE_MAX, dailyInputSchema } from "@/schemas/daily-input";
@@ -15,7 +15,7 @@ interface DailyEditorProps {
   /** 新增時的開始日期（今天）。 */
   today: string;
   onDone: () => void;
-  /** 儲存或封存被伺服器拒絕時（彈窗已關閉）用來提示。 */
+  /** 儲存或刪除被伺服器拒絕時（彈窗已關閉）用來提示。 */
   onFail: (message: string) => void;
 }
 
@@ -53,9 +53,9 @@ export function DailyEditor({ uid, daily, today, onDone, onFail }: DailyEditorPr
     onDone();
   }
 
-  function handleArchive() {
+  function handleDelete() {
     if (!daily) return;
-    setDailyArchived(getDb(), uid, daily.id, true).catch(() => onFail("封存失敗，已還原，請再試一次"));
+    trashDaily(getDb(), uid, daily.id).catch(() => onFail("刪除失敗，已還原，請再試一次"));
     onDone();
   }
 
@@ -131,8 +131,8 @@ export function DailyEditor({ uid, daily, today, onDone, onFail }: DailyEditorPr
       </SheetBody>
       <SheetFooter>
         {daily ? (
-          <button type="button" onClick={handleArchive} className="min-h-11 rounded-xl px-2 text-sm font-black text-red-700">
-            封存
+          <button type="button" onClick={handleDelete} className="min-h-11 rounded-xl px-2 text-sm font-black text-red-700">
+            刪除
           </button>
         ) : null}
         <span className="flex-1" />

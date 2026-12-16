@@ -123,7 +123,9 @@ export const dailySummarySchema = z.object({
   /** 0=週日…6=週六。 */
   weekdays: z.array(z.number().int()),
   startDate: dueDateSchema,
-  archived: z.boolean(),
+  inTrash: z.boolean(),
+  /** 在垃圾桶時，到期自動永久刪除的時間。 */
+  trashExpiresAt: z.string().nullable(),
   /** 查詢日期那天有沒有排程，以及是否已打卡。 */
   scheduledOnDate: z.boolean(),
   doneOnDate: z.boolean(),
@@ -159,7 +161,8 @@ export const listDailiesInputSchema = z.object({
   date: dueDateSchema.optional(),
   /** scheduled：只列那天有排程的項目（預設）；all：全部項目。 */
   scope: z.enum(["scheduled", "all"]).default("scheduled"),
-  includeArchived: z.boolean().default(false),
+  /** 要不要一併列出垃圾桶內的項目。 */
+  includeTrash: z.boolean().default(false),
 });
 
 export const getDailyInputSchema = z.object({
@@ -180,5 +183,5 @@ export const setDailyDoneInputSchema = z.object({
   date: dueDateSchema.optional(),
 });
 
-export const archiveDailyInputSchema = z.object({ id: idSchema });
-export const unarchiveDailyInputSchema = z.object({ id: idSchema });
+export const trashDailyInputSchema = z.object({ id: idSchema });
+export const restoreDailyInputSchema = z.object({ id: idSchema });

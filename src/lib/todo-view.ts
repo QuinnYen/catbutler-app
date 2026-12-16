@@ -146,16 +146,21 @@ export function searchTodos<T extends ViewableTodo>(
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** 垃圾桶項目（待辦與每日項目共用）：purgeAt 不為 null 即在垃圾桶。 */
+export interface Trashable {
+  purgeAt: TimestampLike | null;
+}
+
 /** 垃圾桶內容（最近刪除的在前）。TTL 最多晚一天才真正刪除，已過期的先隱藏。 */
-export function trashedTodos<T extends ViewableTodo>(todos: readonly T[], nowMs: number): T[] {
-  return todos
-    .filter((todo) => todo.purgeAt !== null && todo.purgeAt.toMillis() > nowMs)
+export function trashedItems<T extends Trashable>(items: readonly T[], nowMs: number): T[] {
+  return items
+    .filter((item) => item.purgeAt !== null && item.purgeAt.toMillis() > nowMs)
     .sort((a, b) => (b.purgeAt?.toMillis() ?? 0) - (a.purgeAt?.toMillis() ?? 0));
 }
 
 /** 垃圾桶項目還剩幾天（至少 1）。 */
-export function trashDaysLeft(todo: ViewableTodo, nowMs: number): number {
-  return Math.max(1, Math.ceil(((todo.purgeAt?.toMillis() ?? nowMs) - nowMs) / DAY_MS));
+export function trashDaysLeft(item: Trashable, nowMs: number): number {
+  return Math.max(1, Math.ceil(((item.purgeAt?.toMillis() ?? nowMs) - nowMs) / DAY_MS));
 }
 
 export type DueTone = "overdue" | "today" | "later";
