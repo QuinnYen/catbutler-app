@@ -5,6 +5,7 @@ import {
   type SnapshotOptions,
   type WithFieldValue,
 } from "firebase/firestore";
+import { type DailyDoc, type DailyLogDoc, dailyDocSchema, dailyLogDocSchema } from "@/schemas/daily";
 import { type ListDoc, type TodoDoc, listDocSchema, todoDocSchema } from "@/schemas/todo";
 import {
   handleDocSchema,
@@ -39,4 +40,16 @@ export const listConverter: FirestoreDataConverter<ListDoc, DocumentData> = {
   toFirestore: (value: WithFieldValue<ListDoc>): WithFieldValue<DocumentData> => value,
   fromFirestore: (snapshot: QueryDocumentSnapshot): ListDoc =>
     listDocSchema.parse(snapshot.data(LOCAL_READ)),
+};
+
+export const dailyConverter: FirestoreDataConverter<DailyDoc, DocumentData> = {
+  toFirestore: (value: WithFieldValue<DailyDoc>): WithFieldValue<DocumentData> => value,
+  fromFirestore: (snapshot: QueryDocumentSnapshot): DailyDoc =>
+    dailyDocSchema.parse(snapshot.data(LOCAL_READ)),
+};
+
+export const dailyLogConverter: FirestoreDataConverter<DailyLogDoc, DocumentData> = {
+  toFirestore: (value: WithFieldValue<DailyLogDoc>): WithFieldValue<DocumentData> => value,
+  fromFirestore: (snapshot: QueryDocumentSnapshot): DailyLogDoc =>
+    dailyLogDocSchema.parse(snapshot.data(LOCAL_READ)),
 };

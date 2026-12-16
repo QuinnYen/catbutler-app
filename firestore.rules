@@ -108,6 +108,33 @@ service cloud.firestore {
         && d.updatedAt == request.time;
     }
 
+    // 每日項目與打卡（長度上限與 src/schemas/daily-input.ts 一致）。
+    function validWeekdays(v) {
+      return v is list && v.size() >= 1 && v.size() <= 7;
+    }
+
+    function dailyValid(d) {
+      return d.keys().hasOnly(['title', 'note', 'weekdays', 'startDate', 'order', 'archivedAt', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['title', 'note', 'weekdays', 'startDate', 'order', 'archivedAt', 'createdAt', 'updatedAt'])
+        && d.title is string && d.title.size() >= 1 && d.title.size() <= 100
+        && d.note is string && d.note.size() <= 500
+        && validWeekdays(d.weekdays)
+        && d.startDate is string && d.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.order is string && d.order.size() <= 16
+        && (d.archivedAt == null || d.archivedAt is timestamp)
+        && d.updatedAt == request.time;
+    }
+
+    // 打卡：文件 id 固定為 dailyId_date，所以同一天只會有一筆。
+    function dailyLogValid(d, logId) {
+      return d.keys().hasOnly(['dailyId', 'date', 'doneAt'])
+        && d.keys().hasAll(['dailyId', 'date', 'doneAt'])
+        && d.dailyId is string && d.dailyId.size() >= 1 && d.dailyId.size() <= 128
+        && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && logId == d.dailyId + '_' + d.date
+        && d.doneAt == request.time;
+    }
+
     match /users/{uid} {
       allow get: if isOwner(uid);
 
@@ -139,6 +166,21 @@ service cloud.firestore {
         allow update: if isOwner(uid)
           && listValid(request.resource.data)
           && request.resource.data.createdAt == resource.data.createdAt;
+      }
+
+      match /dailies/{dailyId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && dailyValid(request.resource.data)
+          && request.resource.data.createdAt == request.time;
+        allow update: if isOwner(uid)
+          && dailyValid(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt;
+      }
+
+      match /dailyLogs/{logId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && dailyLogValid(request.resource.data, logId);
       }
     }
 
