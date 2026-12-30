@@ -45,7 +45,9 @@ const whoamiOutput = z.object({ displayName: z.string().nullable() });
 
 /** 為一個已驗證的使用者建立 MCP server；tool 都閉包在這個 uid，參數裡沒有 uid。 */
 export function buildMcpServer(session: McpSession): McpServer {
-  const server = new McpServer({ name: "catbutler", version: "0.1.0" });
+  // 無狀態：不會主動推送「tool 清單變更」，所以不宣告 listChanged。
+  // 預設會宣告，新版客戶端的 subscriptions/listen 就會得到一條不會結束的 SSE，吃滿 Cloud Run 逾時（300 秒）。
+  const server = new McpServer({ name: "catbutler", version: "0.1.0" }, { capabilities: { tools: { listChanged: false } } });
 
   server.registerTool(
     "whoami",
