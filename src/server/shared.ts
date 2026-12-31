@@ -8,7 +8,7 @@ import { getAdminDb } from "@/server/firestore";
  * 路徑只由 users/{uid}/… 組成；uid 先過 idSchema，不可能夾帶 "/" 改寫到別的集合。
  */
 
-export type UserCollectionName = "todos" | "lists" | "dailies" | "dailyLogs" | "mcpActivity";
+export type UserCollectionName = "todos" | "lists" | "dailies" | "dailyLogs" | "trips" | "mcpActivity";
 
 export function userCollection(uid: string, name: UserCollectionName): CollectionReference {
   return getAdminDb().collection("users").doc(idSchema.parse(uid)).collection(name);

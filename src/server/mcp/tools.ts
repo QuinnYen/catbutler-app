@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Scope } from "@/schemas/oauth";
 import { guarded, type McpSession } from "@/server/mcp/session";
 import { registerDailyTools } from "@/server/mcp/daily-tools";
+import { registerTripTools } from "@/server/mcp/trip-tools";
 import { registerTodoReadTools } from "@/server/mcp/todo-tools";
 import { registerTodoWriteTools } from "@/server/mcp/todo-write-tools";
 import { getDisplayName } from "@/server/users";
@@ -33,6 +34,12 @@ export const TOOL_SCOPES = {
   set_daily_done: "write",
   trash_daily: "write",
   restore_daily: "write",
+  list_trips: "read",
+  get_trip: "read",
+  create_trip: "write",
+  edit_trip: "write",
+  trash_trip: "write",
+  restore_trip: "write",
 } as const satisfies Record<string, Scope>;
 
 export type ToolName = keyof typeof TOOL_SCOPES;
@@ -68,6 +75,7 @@ export function buildMcpServer(session: McpSession): McpServer {
   registerTodoReadTools(server, session);
   registerTodoWriteTools(server, session);
   registerDailyTools(server, session);
+  registerTripTools(server, session);
 
   return server;
 }

@@ -17,7 +17,7 @@ import { trashDaysLeft, trashedItems } from "@/lib/todo-view";
 import { useTrips } from "@/lib/use-trips";
 import type { Trip } from "@/schemas/trip";
 import { TRASH_DAYS } from "@/schemas/todo-input";
-import type { Visibility } from "@/schemas/trip-input";
+import { TRIP_MAX_TRIPS, type Visibility } from "@/schemas/trip-input";
 
 interface TripBoardProps {
   uid: string;
@@ -182,7 +182,14 @@ export function TripBoard({ uid, handle }: TripBoardProps) {
             <div className="mx-auto flex max-w-2xl justify-end">
               <button
                 type="button"
-                onClick={() => setCreating(true)}
+                onClick={() => {
+                  if (trips.length >= TRIP_MAX_TRIPS) {
+                    fail(`旅程已達 ${TRIP_MAX_TRIPS} 個上限（含垃圾桶內的），請先到垃圾桶永久刪除不要的旅程`);
+                    return;
+                  }
+                  setActionError(null);
+                  setCreating(true);
+                }}
                 className="neo-btn pointer-events-auto !min-h-14 rounded-full bg-brand px-5 text-base font-black shadow-[4px_4px_0_var(--foreground)]"
               >
                 ＋ 新增

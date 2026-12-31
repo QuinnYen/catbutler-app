@@ -129,3 +129,21 @@ export function tripDateRange(startDate: string | null, dayCount: number): strin
   if (dayCount === 1) return start;
   return `${start} – ${y(end) === y(startDate) ? "" : `${y(end)}/`}${md(end)}`;
 }
+
+/**
+ * 把有開始時間的項目依時間由早到晚排序（時間相同維持原順序）。
+ * 沒有時間的項目黏在它前面最近的一個有時間的項目後面一起移動；最前面沒有時間的維持在最前面。
+ */
+export function sortDayByTime(days: readonly TripDay[], dayIndex: number): TripDay[] {
+  const day = days[dayIndex];
+  if (!day) return [...days];
+  const lead: TripItem[] = [];
+  const groups: TripItem[][] = [];
+  for (const item of day.items) {
+    if (item.startTime !== null) groups.push([item]);
+    else if (groups.length > 0) groups[groups.length - 1]?.push(item);
+    else lead.push(item);
+  }
+  const sorted = groups.toSorted((a, b) => (a[0]?.startTime ?? "").localeCompare(b[0]?.startTime ?? ""));
+  return withItems(days, dayIndex, [...lead, ...sorted.flat()]);
+}

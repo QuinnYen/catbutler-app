@@ -6,6 +6,8 @@ export const TRIP_TITLE_MAX = 100;
 export const TRIP_DESTINATION_MAX = 100;
 export const TRIP_SUMMARY_MAX = 500;
 export const TRIP_MAX_DAYS = 60;
+/** 每個使用者最多的旅程數（含垃圾桶內尚未清掉的）；擋住 AI 迴圈或誤用造成的儲存與讀取暴增。 */
+export const TRIP_MAX_TRIPS = 50;
 export const TRIP_MAX_ITEMS_PER_DAY = 60;
 /** 整個旅程的項目總數上限；單一文件須低於 1 MiB。 */
 export const TRIP_MAX_ITEMS = 300;
