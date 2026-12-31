@@ -43,7 +43,7 @@ function Tile({ title, href, color, className = "", children }: TileProps) {
   );
   if (!href) {
     return (
-      <div className={`${tileClass} ${color} ${className}`} aria-disabled="true">
+      <div className={cn(tileClass, color, className)} aria-disabled="true">
         {body}
       </div>
     );
@@ -51,7 +51,12 @@ function Tile({ title, href, color, className = "", children }: TileProps) {
   return (
     <Link
       href={href}
-      className={`${tileClass} ${color} ${className} transition-[transform,box-shadow] hover:translate-x-[3px] hover:translate-y-[3px] hover:!shadow-[2px_2px_0_var(--foreground)]`}
+      className={cn(
+        tileClass,
+        color,
+        className,
+        "transition-[transform,box-shadow] hover:translate-x-[3px] hover:translate-y-[3px] hover:!shadow-[2px_2px_0_var(--foreground)]",
+      )}
     >
       {body}
     </Link>
