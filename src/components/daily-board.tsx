@@ -7,7 +7,12 @@ import { DailyDetail } from "@/components/daily-detail";
 import { DailyEditor } from "@/components/daily-editor";
 import { DailyRow } from "@/components/daily-row";
 import { Ellipsis, ArrowUpDown, Trash2 } from "lucide-react";
-import { MenuItem, PopoverMenu } from "@/components/popover-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Sheet } from "@/components/sheet";
 import { SortableDailyList } from "@/components/sortable-daily-list";
 import { TrashView } from "@/components/trash-view";
@@ -134,13 +139,17 @@ export function DailyBoard({ uid }: DailyBoardProps) {
         >
           <ArrowUpDown size={20} />
         </button>
-        <PopoverMenu trigger={<Ellipsis size={20} />} triggerLabel="更多" triggerClassName={ICON_BUTTON} panelClassName="right-0 w-56">
-          {(close) => (
-            <MenuItem
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" aria-label="更多" className={ICON_BUTTON}>
+              <Ellipsis size={20} />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuItem
               onSelect={() => {
                 setReordering(false);
                 setScreen({ kind: "trash" });
-                close();
               }}
             >
               <Trash2 size={20} />
@@ -148,9 +157,9 @@ export function DailyBoard({ uid }: DailyBoardProps) {
               {trashed.length > 0 ? (
                 <span className="ml-auto rounded-full border-2 border-foreground bg-lemon px-2 text-xs">{trashed.length}</span>
               ) : null}
-            </MenuItem>
-          )}
-        </PopoverMenu>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </header>
     );
   }

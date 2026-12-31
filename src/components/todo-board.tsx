@@ -3,8 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { BrushCleaning, Folder, Ellipsis, Search, ArrowUpDown, Trash2 } from "lucide-react";
-import { MenuItem, PopoverMenu } from "@/components/popover-menu";
+import { BrushCleaning, ChevronDown, Folder, Ellipsis, Search, ArrowUpDown, Trash2 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Sheet } from "@/components/sheet";
 import { SortableTodoList } from "@/components/sortable-todo-list";
 import { TodoEditor } from "@/components/todo-editor";
@@ -220,50 +225,32 @@ export function TodoBoard({ uid }: TodoBoardProps) {
         <button type="button" aria-label="搜尋" onClick={() => setScreen("search")} className={ICON_BUTTON}>
           <Search size={20} />
         </button>
-        <PopoverMenu
-          trigger={<Ellipsis size={20} />}
-          triggerLabel="更多"
-          triggerClassName={ICON_BUTTON}
-          panelClassName="right-0 w-56"
-        >
-          {(close) => (
-            <>
-              <MenuItem
-                onSelect={() => {
-                  setScreen("trash");
-                  close();
-                }}
-              >
-                <Trash2 size={20} />
-                垃圾桶
-                {trashCount > 0 ? (
-                  <span className="ml-auto rounded-full border-2 border-foreground bg-lemon px-2 text-xs">
-                    {trashCount}
-                  </span>
-                ) : null}
-              </MenuItem>
-              <MenuItem
-                onSelect={() => {
-                  router.push("/app/todos/categories");
-                  close();
-                }}
-              >
-                <Folder size={20} />
-                管理分類
-              </MenuItem>
-              <MenuItem
-                danger
-                onSelect={() => {
-                  handleTrashDone();
-                  close();
-                }}
-              >
-                <BrushCleaning size={20} />
-                清除全部已完成
-              </MenuItem>
-            </>
-          )}
-        </PopoverMenu>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" aria-label="更多" className={ICON_BUTTON}>
+              <Ellipsis size={20} />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuItem onSelect={() => setScreen("trash")}>
+              <Trash2 size={20} />
+              垃圾桶
+              {trashCount > 0 ? (
+                <span className="ml-auto rounded-full border-2 border-foreground bg-lemon px-2 text-xs">
+                  {trashCount}
+                </span>
+              ) : null}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => router.push("/app/todos/categories")}>
+              <Folder size={20} />
+              管理分類
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onSelect={handleTrashDone}>
+              <BrushCleaning size={20} />
+              清除全部已完成
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </header>
     );
   }
@@ -342,54 +329,43 @@ export function TodoBoard({ uid }: TodoBoardProps) {
           </div>
 
           <div className="mt-4 flex items-center gap-2">
-            <PopoverMenu
-              trigger={
-                <>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="選擇分類"
+                  className="flex min-h-11 max-w-full items-center gap-2 rounded-xl border-[3px] border-foreground bg-white px-3 text-sm font-bold shadow-[3px_3px_0_var(--foreground)] hover:bg-lemon"
+                >
                   <span className="truncate">分類：{filterLabel(filter, lists)}</span>
-                  <span aria-hidden="true">▾</span>
-                </>
-              }
-              triggerLabel="選擇分類"
-              triggerClassName="flex min-h-11 max-w-full items-center gap-2 rounded-xl border-[3px] border-foreground bg-white px-3 text-sm font-bold shadow-[3px_3px_0_var(--foreground)]"
-              panelClassName="left-0 w-64 max-h-80 overflow-y-auto"
-            >
-              {(close) => (
-                <>
-                  <MenuItem
-                    selected={sameFilter(filter, { kind: "all" })}
-                    onSelect={() => {
-                      setSelectedFilter({ kind: "all" });
-                      close();
-                    }}
-                  >
-                    全部
-                  </MenuItem>
-                  <MenuItem
-                    selected={sameFilter(filter, { kind: "inbox" })}
-                    onSelect={() => {
-                      setSelectedFilter({ kind: "inbox" });
-                      close();
-                    }}
-                  >
-                    未分類
-                  </MenuItem>
-                  {lists
-                    .toSorted((a, b) => a.createdAt.toMillis() - b.createdAt.toMillis())
-                    .map((list) => (
-                      <MenuItem
-                        key={list.id}
-                        selected={filter.kind === "list" && filter.id === list.id}
-                        onSelect={() => {
-                          setSelectedFilter({ kind: "list", id: list.id });
-                          close();
-                        }}
-                      >
-                        <span className="truncate">{list.name}</span>
-                      </MenuItem>
-                    ))}
-                </>
-              )}
-            </PopoverMenu>
+                  <ChevronDown size={16} />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="max-h-80 w-64 overflow-y-auto">
+                <DropdownMenuItem
+                  className={sameFilter(filter, { kind: "all" }) ? "bg-mint" : undefined}
+                  onSelect={() => setSelectedFilter({ kind: "all" })}
+                >
+                  全部
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={sameFilter(filter, { kind: "inbox" }) ? "bg-mint" : undefined}
+                  onSelect={() => setSelectedFilter({ kind: "inbox" })}
+                >
+                  未分類
+                </DropdownMenuItem>
+                {lists
+                  .toSorted((a, b) => a.createdAt.toMillis() - b.createdAt.toMillis())
+                  .map((list) => (
+                    <DropdownMenuItem
+                      key={list.id}
+                      className={filter.kind === "list" && filter.id === list.id ? "bg-mint" : undefined}
+                      onSelect={() => setSelectedFilter({ kind: "list", id: list.id })}
+                    >
+                      <span className="truncate">{list.name}</span>
+                    </DropdownMenuItem>
+                  ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
             <button
               type="button"
               aria-label={sortMode === "manual" ? "手動排序中，點一下改回日期排序" : "日期排序，點一下改為手動排序"}
