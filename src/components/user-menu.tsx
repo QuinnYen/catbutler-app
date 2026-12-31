@@ -20,7 +20,7 @@ export function UserMenu({ onSignOut }: UserMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="default" size="icon" aria-label="設定選單" className="shrink-0">
+        <Button type="button" variant="shadow" size="icon" aria-label="設定選單" className="shrink-0">
           <Settings size={22} />
         </Button>
       </DropdownMenuTrigger>

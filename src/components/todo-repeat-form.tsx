@@ -11,6 +11,8 @@ import {
   weekdayOf,
 } from "@/lib/todo-format";
 import { REPEAT_FREQS, type Repeat, type RepeatEnd, type RepeatFreq } from "@/schemas/todo-input";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 
 interface TodoRepeatFormProps {
   value: Repeat | null;
@@ -91,18 +93,17 @@ export function TodoRepeatForm({ value, dueDate, onChange }: TodoRepeatFormProps
                 className="w-[4.5rem]"
                 onCommit={(interval) => onChange({ ...value, interval })}
               />
-              <select
-                aria-label="單位"
+              <NativeSelect aria-label="單位"
                 value={value.freq}
                 onChange={(e) => changeFreq(e.target.value as RepeatFreq)}
-                className="neo-field flex-1"
-              >
+                className="flex-1"
+>
                 {REPEAT_FREQS.map((freq) => (
                   <option key={freq} value={freq}>
                     {REPEAT_UNIT_LABEL[freq]}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
           </div>
 
@@ -177,16 +178,15 @@ export function TodoRepeatForm({ value, dueDate, onChange }: TodoRepeatFormProps
               >
                 至
                 {value.end.type === "until" ? (
-                  <input
-                    type="date"
+                  <Input type="date"
                     aria-label="結束日期"
                     value={value.end.date}
                     min={dueDate}
                     onChange={(e) => {
                       if (e.target.value !== "") changeEnd({ type: "until", date: e.target.value });
                     }}
-                    className="neo-field !min-h-8 min-w-0 flex-1"
-                  />
+                    className="!min-h-8 min-w-0 flex-1"
+ />
                 ) : null}
               </EndRow>
             </div>

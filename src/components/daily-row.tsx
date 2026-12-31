@@ -4,6 +4,8 @@ import type { CSSProperties, ReactNode, Ref } from "react";
 import { Check } from "lucide-react";
 import { currentStreak, statusRange, streakLabel, weekdaysLabel, type DayStatus } from "@/lib/daily-calc";
 import type { Daily } from "@/schemas/daily";
+import { cardClassName } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 const DOT_CLASS: Record<DayStatus, string> = {
   done: "bg-mint",
@@ -44,9 +46,9 @@ export function DailyRow({ daily, doneDates, today, onToggle, onOpen, grip, rowR
     <li
       ref={rowRef}
       style={style}
-      className={`neo-box flex items-center !rounded-2xl !shadow-[3px_3px_0_var(--foreground)] ${
+      className={cn(cardClassName, `flex items-center !rounded-2xl !shadow-[3px_3px_0_var(--foreground)] ${
         dragging ? "relative z-10 !bg-lemon/40 !shadow-[7px_7px_0_var(--foreground)]" : ""
-      } ${onToggle ? "" : "!bg-white/70"}`}
+      } ${onToggle ? "" : "!bg-white/70"}`)}
     >
       {onToggle ? (
         <button

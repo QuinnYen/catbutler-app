@@ -7,6 +7,8 @@ import {
   reminderFireAt,
 } from "@/lib/todo-format";
 import { REMINDER_MAX, REMINDER_UNITS, type Reminder, type ReminderUnit, isDayUnit } from "@/schemas/todo-input";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 
 interface TodoReminderFormProps {
   value: readonly Reminder[];
@@ -50,18 +52,17 @@ export function TodoReminderForm({ value, dueDate, dueTime, onChange }: TodoRemi
                 className="w-[3.75rem]"
                 onCommit={(amount) => patch(index, { ...reminder, amount })}
               />
-              <select
-                aria-label="單位"
+              <NativeSelect aria-label="單位"
                 value={reminder.unit}
                 onChange={(e) => changeUnit(index, reminder, e.target.value as ReminderUnit)}
-                className="neo-field flex-1"
-              >
+                className="flex-1"
+>
                 {REMINDER_UNITS.map((unit) => (
                   <option key={unit} value={unit}>
                     {REMINDER_UNIT_LABEL[unit]}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
               <button
                 type="button"
                 aria-label="刪除這筆提醒"
@@ -75,15 +76,14 @@ export function TodoReminderForm({ value, dueDate, dueTime, onChange }: TodoRemi
               {reminder.at !== null ? (
                 <>
                   <span className="text-sm">於</span>
-                  <input
-                    type="time"
+                  <Input type="time"
                     aria-label="提醒時間"
                     value={reminder.at}
                     onChange={(e) => {
                       if (e.target.value !== "") patch(index, { ...reminder, at: e.target.value });
                     }}
-                    className="neo-field !min-h-9 !w-32"
-                  />
+                    className="!min-h-9 !w-32"
+ />
                 </>
               ) : null}
               <span className="opacity-75">

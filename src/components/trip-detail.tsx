@@ -22,6 +22,10 @@ import {
   type TripDay,
   type TripItem,
 } from "@/schemas/trip-input";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 
 interface TripDetailProps {
   uid: string;
@@ -31,7 +35,7 @@ interface TripDetailProps {
 
 type ItemEditorState = { mode: "new" } | { mode: "edit"; id: string };
 
-const BACK_BUTTON = "neo-btn flex items-center rounded-full shadow-[3px_3px_0_var(--foreground)]";
+const BACK_BUTTON = cn(buttonVariants(), "flex items-center rounded-full shadow-[3px_3px_0_var(--foreground)]");
 
 interface DayTextProps {
   day: TripDay;
@@ -47,25 +51,23 @@ function DayText({ day, onCommit }: DayTextProps) {
   };
   return (
     <div className="mt-3 grid gap-2">
-      <input
-        value={title}
+      <Input value={title}
         onChange={(e) => setTitle(e.target.value)}
         onBlur={commit}
         maxLength={DAY_TITLE_MAX}
         placeholder="當天標題（選填），例如：伏見與東山"
         aria-label="當天標題"
-        className="neo-field"
-      />
-      <textarea
-        value={note}
+        
+ />
+      <Textarea value={note}
         onChange={(e) => setNote(e.target.value)}
         onBlur={commit}
         maxLength={DAY_NOTE_MAX}
         rows={1}
         placeholder="當天備註（選填）"
         aria-label="當天備註"
-        className="neo-field py-1.5"
-      />
+        className="py-1.5"
+ />
     </div>
   );
 }
@@ -142,9 +144,9 @@ export function TripDetail({ uid, handle, trip }: TripDetailProps) {
           ‹ 旅程
         </Link>
         <h1 className="min-w-0 flex-1 break-words text-2xl font-black leading-tight">{trip.title}</h1>
-        <button type="button" onClick={() => setMetaOpen(true)} className="neo-btn rounded-full bg-brand shadow-[3px_3px_0_var(--foreground)]">
+        <Button variant="brand" type="button" onClick={() => setMetaOpen(true)} className="rounded-full">
           編輯
-        </button>
+        </Button>
       </header>
       <p className="mt-1 text-sm font-bold">
         {[trip.destination, tripDateRange(trip.startDate, days.length), `${days.length} 天`, `${itemCount(days)} 項`]
@@ -152,12 +154,12 @@ export function TripDetail({ uid, handle, trip }: TripDetailProps) {
           .join(" · ")}
       </p>
       <div className="mt-3 flex gap-2">
-        <button type="button" onClick={() => setPreviewing(true)} className="neo-btn rounded-full shadow-[3px_3px_0_var(--foreground)]">
+        <Button type="button" onClick={() => setPreviewing(true)} className="rounded-full shadow-[3px_3px_0_var(--foreground)]">
           預覽訪客看到的樣子
-        </button>
-        <button type="button" onClick={() => setShareOpen(true)} className="neo-btn rounded-full bg-brand shadow-[3px_3px_0_var(--foreground)]">
+        </Button>
+        <Button variant="brand" type="button" onClick={() => setShareOpen(true)} className="rounded-full">
           分享 · {VISIBILITY_LABEL[trip.visibility]}
-        </button>
+        </Button>
       </div>
       {actionError ? <p className="mt-3 text-sm font-bold text-red-700">{actionError}</p> : null}
 
@@ -199,13 +201,13 @@ export function TripDetail({ uid, handle, trip }: TripDetailProps) {
             />
           )}
           <div className="mt-4 flex items-center gap-2">
-            <button
+            <Button variant="brand"
               type="button"
               onClick={() => setItemEditor({ mode: "new" })}
-              className="neo-btn flex-1 bg-brand shadow-[3px_3px_0_var(--foreground)]"
-            >
+              className="flex-1"
+>
               ＋ 新增項目
-            </button>
+            </Button>
             {days.length > 1 ? (
               <button
                 type="button"
@@ -260,12 +262,12 @@ export function TripDetail({ uid, handle, trip }: TripDetailProps) {
               </DialogBody>
               <DialogFooter>
                 <span className="flex-1" />
-                <button type="button" onClick={() => setConfirmDay(false)} className="neo-btn">
+                <Button type="button" onClick={() => setConfirmDay(false)}>
                   取消
-                </button>
-                <button type="button" onClick={handleRemoveDay} className="neo-btn border-red-700 text-red-700">
+                </Button>
+                <Button type="button" onClick={handleRemoveDay} className="border-red-700 text-red-700">
                   刪除
-                </button>
+                </Button>
               </DialogFooter>
             </>
           ) : null}

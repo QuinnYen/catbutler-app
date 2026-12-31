@@ -4,6 +4,8 @@ import { useState, type FormEvent } from "react";
 import { getDb } from "@/lib/firebase";
 import { HandleTakenError, claimHandle } from "@/lib/user-store";
 import { handleSchema } from "@/schemas/handle";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 interface HandleFormProps {
   uid: string;
@@ -41,25 +43,24 @@ export function HandleForm({ uid, currentHandle, submitLabel, onDone }: HandleFo
       <label className="block text-sm font-medium" htmlFor="handle">
         帳號名稱（公開頁網址用）
       </label>
-      <input
-        id="handle"
+      <Input id="handle"
         value={value}
         onChange={(e) => setValue(e.target.value)}
         autoCapitalize="none"
         autoComplete="off"
         spellCheck={false}
         placeholder="例如 cat_lover"
-        className="neo-field"
-      />
+        
+ />
       <p className="text-xs opacity-60">3–20 個英文字母、數字或底線，不分大小寫。</p>
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
-      <button
+      <Button variant="brand"
         type="submit"
         disabled={saving}
-        className="w-full neo-btn bg-brand shadow-[3px_3px_0_var(--foreground)] disabled:opacity-60"
-      >
+        className="w-full disabled:opacity-60"
+>
         {saving ? "儲存中…" : submitLabel}
-      </button>
+      </Button>
     </form>
   );
 }

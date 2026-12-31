@@ -19,6 +19,10 @@ import {
   type TripDay,
   type TripItem,
 } from "@/schemas/trip-input";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
 
 interface TripItemEditorProps {
   /** null 代表新增。 */
@@ -131,28 +135,28 @@ export function TripItemEditor({ item, dayIndex, days, startDate, currency, onSa
 
         <label className="block">
           <span className={labelClass}>名稱</span>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={ITEM_TITLE_MAX} className="neo-field" />
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={ITEM_TITLE_MAX} />
         </label>
 
         <label className="block">
           <span className={labelClass}>第幾天</span>
-          <select value={day} onChange={(e) => setDay(Number(e.target.value))} className="neo-field">
+          <NativeSelect value={day} onChange={(e) => setDay(Number(e.target.value))}>
             {days.map((_, i) => (
               <option key={i} value={i}>
                 第 {i + 1} 天 {dayDateLabel(startDate, i)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
             <span className={labelClass}>開始時間</span>
-            <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="neo-field" />
+            <Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
           </label>
           <label className="block">
             <span className={labelClass}>結束時間</span>
-            <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="neo-field" />
+            <Input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
           </label>
         </div>
 
@@ -160,11 +164,11 @@ export function TripItemEditor({ item, dayIndex, days, startDate, currency, onSa
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
               <span className={labelClass}>出發地</span>
-              <input value={from} onChange={(e) => setFrom(e.target.value)} maxLength={ITEM_ROUTE_MAX} className="neo-field" />
+              <Input value={from} onChange={(e) => setFrom(e.target.value)} maxLength={ITEM_ROUTE_MAX} />
             </label>
             <label className="block">
               <span className={labelClass}>目的地</span>
-              <input value={to} onChange={(e) => setTo(e.target.value)} maxLength={ITEM_ROUTE_MAX} className="neo-field" />
+              <Input value={to} onChange={(e) => setTo(e.target.value)} maxLength={ITEM_ROUTE_MAX} />
             </label>
           </div>
         ) : null}
@@ -172,53 +176,52 @@ export function TripItemEditor({ item, dayIndex, days, startDate, currency, onSa
         {type === "lodging" ? (
           <label className="block">
             <span className={labelClass}>住幾晚</span>
-            <input
-              type="number"
+            <Input type="number"
               inputMode="numeric"
               min={1}
               max={ITEM_MAX_NIGHTS}
               value={nights}
               onChange={(e) => setNights(e.target.value)}
-              className="neo-field"
-            />
+              
+ />
           </label>
         ) : null}
 
         <label className="block">
           <span className={labelClass}>地點名稱</span>
-          <input value={placeName} onChange={(e) => setPlaceName(e.target.value)} maxLength={ITEM_PLACE_MAX} className="neo-field" />
+          <Input value={placeName} onChange={(e) => setPlaceName(e.target.value)} maxLength={ITEM_PLACE_MAX} />
         </label>
         <label className="block">
           <span className={labelClass}>{type === "lodging" ? "地址（住宿的地址不會公開）" : "地址"}</span>
-          <input value={address} onChange={(e) => setAddress(e.target.value)} maxLength={ITEM_ADDRESS_MAX} className="neo-field" />
+          <Input value={address} onChange={(e) => setAddress(e.target.value)} maxLength={ITEM_ADDRESS_MAX} />
         </label>
         <label className="block">
           <span className={labelClass}>地圖連結（https）</span>
-          <input type="url" value={mapsUrl} onChange={(e) => setMapsUrl(e.target.value)} className="neo-field" />
+          <Input type="url" value={mapsUrl} onChange={(e) => setMapsUrl(e.target.value)} />
         </label>
         <label className="block">
           <span className={labelClass}>官網或票券連結（https）</span>
-          <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} className="neo-field" />
+          <Input type="url" value={url} onChange={(e) => setUrl(e.target.value)} />
         </label>
 
         <div className="grid grid-cols-[1fr_5.5rem] gap-3">
           <label className="block">
             <span className={labelClass}>費用（整數，留空代表沒有）</span>
-            <input type="text" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} className="neo-field" />
+            <Input type="text" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} />
           </label>
           <label className="block">
             <span className={labelClass}>幣別</span>
-            <input value={costCurrency} onChange={(e) => setCostCurrency(e.target.value)} maxLength={3} className="neo-field uppercase" />
+            <Input value={costCurrency} onChange={(e) => setCostCurrency(e.target.value)} maxLength={3} className="uppercase" />
           </label>
         </div>
 
         <label className="block">
           <span className={labelClass}>備註</span>
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={ITEM_NOTE_MAX} rows={2} className="neo-field py-1.5" />
+          <Textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={ITEM_NOTE_MAX} rows={2} className="py-1.5" />
         </label>
         <label className="block">
           <span className={labelClass}>訂位、訂房、訂票代號（永遠不公開）</span>
-          <input value={bookingRef} onChange={(e) => setBookingRef(e.target.value)} maxLength={ITEM_BOOKING_MAX} className="neo-field" />
+          <Input value={bookingRef} onChange={(e) => setBookingRef(e.target.value)} maxLength={ITEM_BOOKING_MAX} />
         </label>
         <label className="flex items-center gap-2 text-sm font-bold">
           <input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} className="size-5 accent-foreground" />
@@ -233,12 +236,12 @@ export function TripItemEditor({ item, dayIndex, days, startDate, currency, onSa
           </button>
         ) : null}
         <span className="flex-1" />
-        <button type="button" onClick={onDone} className="neo-btn">
+        <Button type="button" onClick={onDone}>
           取消
-        </button>
-        <button type="submit" className="neo-btn bg-brand shadow-[3px_3px_0_var(--foreground)]">
+        </Button>
+        <Button variant="brand" type="submit">
           儲存
-        </button>
+        </Button>
       </DialogFooter>
     </form>
   );

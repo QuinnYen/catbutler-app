@@ -13,6 +13,7 @@ import {
   type DayStatus,
 } from "@/lib/daily-calc";
 import type { Daily } from "@/schemas/daily";
+import { Card } from "@/components/ui/card";
 
 const CELL_CLASS: Record<DayStatus, string> = {
   done: "bg-mint",
@@ -53,7 +54,7 @@ export function DailyDetail({ daily, doneDates, today, onToggleDate }: DailyDeta
 
   return (
     <section aria-label={daily.title} className="mt-4">
-      <div className="neo-box flex items-center gap-4 !rounded-3xl !bg-lemon p-4 !shadow-[5px_5px_0_var(--foreground)]">
+      <Card className="flex items-center gap-4 !rounded-3xl !bg-lemon p-4 !shadow-[5px_5px_0_var(--foreground)]">
         <span className="text-5xl font-black leading-none">{streakLabel(streak)}</span>
         <span>
           <span className="block text-lg font-black leading-tight">天連續</span>
@@ -61,23 +62,23 @@ export function DailyDetail({ daily, doneDates, today, onToggleDate }: DailyDeta
             {weekdaysLabel(daily.weekdays)}，自 {daily.startDate} 起
           </span>
         </span>
-      </div>
+      </Card>
       {daily.note ? <p className="mt-3 whitespace-pre-wrap break-words text-sm">{daily.note}</p> : null}
 
       <div className="mt-3.5 grid grid-cols-2 gap-3">
-        <div className="neo-box !rounded-2xl px-3 py-2 !shadow-[3px_3px_0_var(--foreground)]">
+        <Card className="!rounded-2xl px-3 py-2 !shadow-[3px_3px_0_var(--foreground)]">
           <span className="block text-xs font-bold">本月（{monthStart.slice(5, 7)} 月）</span>
           <b className="text-xl font-black">
             {month.done} / {month.scheduled} 天
           </b>
-        </div>
-        <div className="neo-box !rounded-2xl px-3 py-2 !shadow-[3px_3px_0_var(--foreground)]">
+        </Card>
+        <Card className="!rounded-2xl px-3 py-2 !shadow-[3px_3px_0_var(--foreground)]">
           <span className="block text-xs font-bold">近 30 天</span>
           <b className="text-xl font-black">{rate === null ? "–" : `${rate}%`}</b>
-        </div>
+        </Card>
       </div>
 
-      <div className="neo-box mt-3.5 !rounded-2xl p-3 !shadow-[4px_4px_0_var(--foreground)]">
+      <Card className="mt-3.5 !rounded-2xl p-3 !shadow-[4px_4px_0_var(--foreground)]">
         <div className="mb-1.5 grid grid-cols-7 gap-1.5 text-center text-xs font-black" aria-hidden="true">
           {WEEK_HEADS.map((head) => (
             <span key={head}>{head}</span>
@@ -111,7 +112,7 @@ export function DailyDetail({ daily, doneDates, today, onToggleDate }: DailyDeta
           <span>白色：漏打</span>
           <span>斜線：沒有排程</span>
         </p>
-      </div>
+      </Card>
       <p className="mt-2 text-xs font-bold opacity-75">
         可以點今天與過去 {BACKFILL_DAYS} 天內的格子補打卡或取消，更早的只能看。
       </p>

@@ -7,6 +7,9 @@ import { createDaily, trashDaily, updateDaily } from "@/lib/daily-store";
 import { getDb } from "@/lib/firebase";
 import type { Daily } from "@/schemas/daily";
 import { ALL_WEEKDAYS, DAILY_NOTE_MAX, DAILY_TITLE_MAX, dailyInputSchema } from "@/schemas/daily-input";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 interface DailyEditorProps {
   uid: string;
@@ -65,13 +68,12 @@ export function DailyEditor({ uid, daily, today, onDone, onFail }: DailyEditorPr
       <DialogBody>
         <label className="block">
           <span className={labelClass}>名稱</span>
-          <input
-            value={title}
+          <Input value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={DAILY_TITLE_MAX}
             placeholder="每天要做的事，例如：早晨伸展"
-            className="neo-field"
-          />
+            
+ />
         </label>
 
         <div>
@@ -114,18 +116,17 @@ export function DailyEditor({ uid, daily, today, onDone, onFail }: DailyEditorPr
 
         <label className="block">
           <span className={labelClass}>開始日期（之前的日子不算漏打）</span>
-          <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="neo-field" />
+          <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
         </label>
 
         <label className="block">
           <span className={labelClass}>備註</span>
-          <textarea
-            value={note}
+          <Textarea value={note}
             onChange={(e) => setNote(e.target.value)}
             maxLength={DAILY_NOTE_MAX}
             rows={2}
-            className="neo-field py-1.5"
-          />
+            className="py-1.5"
+ />
         </label>
         {error ? <p className="text-sm font-bold text-red-700">{error}</p> : null}
       </DialogBody>
@@ -136,12 +137,12 @@ export function DailyEditor({ uid, daily, today, onDone, onFail }: DailyEditorPr
           </button>
         ) : null}
         <span className="flex-1" />
-        <button type="button" onClick={onDone} className="neo-btn">
+        <Button type="button" onClick={onDone}>
           取消
-        </button>
-        <button type="submit" className="neo-btn bg-brand shadow-[3px_3px_0_var(--foreground)]">
+        </Button>
+        <Button variant="brand" type="submit">
           儲存
-        </button>
+        </Button>
       </DialogFooter>
     </form>
   );

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 interface NumberFieldProps {
   value: number;
@@ -24,7 +26,7 @@ export function NumberField({ value, min, max, label, onCommit, className = "" }
   }
 
   return (
-    <input
+    <Input
       type="number"
       inputMode="numeric"
       min={min}
@@ -33,7 +35,7 @@ export function NumberField({ value, min, max, label, onCommit, className = "" }
       value={text ?? value}
       onChange={(e) => setText(e.target.value)}
       onBlur={commit}
-      className={`neo-field text-center ${className}`}
+      className={cn("text-center", className)}
     />
   );
 }

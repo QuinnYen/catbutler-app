@@ -23,6 +23,10 @@ import { useTrips } from "@/lib/use-trips";
 import type { Trip } from "@/schemas/trip";
 import { TRASH_DAYS } from "@/schemas/todo-input";
 import { TRIP_MAX_TRIPS, VISIBILITY_LABEL } from "@/schemas/trip-input";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cardClassName } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { inputClassName } from "@/components/ui/input";
 
 interface TripBoardProps {
   uid: string;
@@ -32,7 +36,7 @@ interface TripBoardProps {
 
 const ICON_BUTTON =
   "flex size-11 shrink-0 items-center justify-center rounded-xl border-[3px] border-foreground bg-white shadow-[3px_3px_0_var(--foreground)]";
-const BACK_BUTTON = "neo-btn flex items-center rounded-full shadow-[3px_3px_0_var(--foreground)]";
+const BACK_BUTTON = cn(buttonVariants(), "flex items-center rounded-full shadow-[3px_3px_0_var(--foreground)]");
 
 function TripCard({ trip }: { trip: Trip }) {
   const meta = [trip.destination, tripDateRange(trip.startDate, trip.days.length) || "日期未定", `${trip.days.length} 天`, `${itemCount(trip.days)} 項`]
@@ -42,7 +46,7 @@ function TripCard({ trip }: { trip: Trip }) {
     <li>
       <Link
         href={`/app/trips?id=${trip.id}`}
-        className={`neo-box block !rounded-3xl p-4 !shadow-[5px_5px_0_var(--foreground)] ${TRIP_COLOR_CLASS[trip.color]}`}
+        className={cn(cardClassName, `block !rounded-3xl p-4 !shadow-[5px_5px_0_var(--foreground)] ${TRIP_COLOR_CLASS[trip.color]}`)}
       >
         <span className="mb-1 inline-block rounded-full border-2 border-foreground bg-white px-2 text-xs font-black">
           {VISIBILITY_LABEL[trip.visibility]}
@@ -154,7 +158,7 @@ export function TripBoard({ uid, handle }: TripBoardProps) {
       ) : (
         <section className="mt-4" aria-label="旅程列表">
           {active.length > 0 ? (
-            <label className="neo-field flex items-center gap-2">
+            <label className={cn(inputClassName, "flex items-center gap-2")}>
               <Search size={20} />
               <input
                 value={query}
@@ -179,7 +183,7 @@ export function TripBoard({ uid, handle }: TripBoardProps) {
           <div className="h-24" aria-hidden="true" />
           <div className="safe-px pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-20">
             <div className="mx-auto flex max-w-2xl justify-end">
-              <button
+              <Button variant="brand"
                 type="button"
                 onClick={() => {
                   if (trips.length >= TRIP_MAX_TRIPS) {
@@ -189,10 +193,10 @@ export function TripBoard({ uid, handle }: TripBoardProps) {
                   setActionError(null);
                   setCreating(true);
                 }}
-                className="neo-btn pointer-events-auto !min-h-14 rounded-full bg-brand px-5 text-base font-black shadow-[4px_4px_0_var(--foreground)]"
-              >
+                className="pointer-events-auto !min-h-14 rounded-full px-5 text-base font-black shadow-[4px_4px_0_var(--foreground)]"
+>
                 ＋ 新增
-              </button>
+              </Button>
             </div>
           </div>
         </section>

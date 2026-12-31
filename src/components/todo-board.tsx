@@ -43,6 +43,9 @@ import {
 } from "@/lib/todo-view";
 import type { Todo, TodoList } from "@/schemas/todo";
 import { TRASH_DAYS } from "@/schemas/todo-input";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { inputClassName } from "@/components/ui/input";
 
 interface TodoBoardProps {
   uid: string;
@@ -187,7 +190,7 @@ export function TodoBoard({ uid }: TodoBoardProps) {
           >
             ‹
           </button>
-          <label className="neo-field flex min-h-11 flex-1 items-center gap-2 !rounded-xl font-bold">
+          <label className={cn(inputClassName, "flex min-h-11 flex-1 items-center gap-2 !rounded-xl font-bold")}>
             <Search size={18} />
             <input
               type="search"
@@ -205,20 +208,19 @@ export function TodoBoard({ uid }: TodoBoardProps) {
     if (screen === "trash") {
       return (
         <header className="flex items-center gap-3">
-          <button
-            type="button"
+          <Button type="button"
             onClick={() => setScreen("main")}
-            className="neo-btn flex items-center rounded-full shadow-[3px_3px_0_var(--foreground)]"
-          >
+            className="flex items-center rounded-full shadow-[3px_3px_0_var(--foreground)]"
+>
             ‹ 返回
-          </button>
+          </Button>
           <h1 className="flex-1 text-2xl font-black">垃圾桶</h1>
         </header>
       );
     }
     return (
       <header className="flex items-center gap-2">
-        <Link href="/app" className="neo-btn flex items-center rounded-full shadow-[3px_3px_0_var(--foreground)]">
+        <Link href="/app" className={cn(buttonVariants(), "flex items-center rounded-full shadow-[3px_3px_0_var(--foreground)]")}>
           ‹ 首頁
         </Link>
         <h1 className="min-w-0 flex-1 whitespace-nowrap text-2xl font-black">待辦清單</h1>
@@ -400,13 +402,13 @@ export function TodoBoard({ uid }: TodoBoardProps) {
           {/* 浮動新增鈕：對齊內容寬度；有「新版本」提示時往上讓開 */}
           <div className="safe-px pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-20">
             <div className={`mx-auto flex max-w-2xl justify-end ${updateAvailable ? "mb-[4.5rem]" : ""}`}>
-              <button
+              <Button variant="brand"
                 type="button"
                 onClick={() => setTodoSheet({ mode: "new" })}
-                className="neo-btn pointer-events-auto !min-h-14 rounded-full bg-brand px-5 text-base font-black shadow-[4px_4px_0_var(--foreground)]"
-              >
+                className="pointer-events-auto !min-h-14 rounded-full px-5 text-base font-black shadow-[4px_4px_0_var(--foreground)]"
+>
                 ＋ 新增
-              </button>
+              </Button>
             </div>
           </div>
         </section>

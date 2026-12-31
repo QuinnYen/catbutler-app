@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { X, RotateCcw } from "lucide-react";
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog";
+import { cardClassName } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 /** 垃圾桶一列：待辦與每日項目共用。 */
 export interface TrashEntry {
@@ -58,7 +60,7 @@ export function TrashView({ noun, retentionDays, items, onRestore, onDelete, onE
           {items.map((entry) => (
             <li
               key={entry.id}
-              className="neo-box flex items-center gap-2 !rounded-xl !p-2 !pl-3 !shadow-[2px_2px_0_var(--foreground)]"
+              className={cn(cardClassName, "flex items-center gap-2 !rounded-xl !p-2 !pl-3 !shadow-[2px_2px_0_var(--foreground)]")}
             >
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2 text-sm font-bold">

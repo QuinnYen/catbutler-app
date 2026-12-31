@@ -10,6 +10,9 @@ import { remindersSummary, repeatSummary } from "@/lib/todo-format";
 import { createTodo, trashTodo, updateTodo } from "@/lib/todo-store";
 import type { Todo, TodoList } from "@/schemas/todo";
 import { type Reminder, type Repeat, TODO_LOCATION_MAX, TODO_NOTE_MAX, TODO_TITLE_MAX, todoInputSchema } from "@/schemas/todo-input";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 /** 新增時的起始值：日期一律今天，分類跟著目前選的分類篩選。 */
 export interface TodoDefaults {
@@ -110,13 +113,13 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone, onFail }: TodoE
         </DialogBody>
         <DialogFooter>
           <span className="flex-1" />
-          <button
+          <Button variant="brand"
             type="button"
             onClick={() => setView("main")}
-            className="neo-btn bg-brand shadow-[3px_3px_0_var(--foreground)]"
-          >
+            
+>
             完成
-          </button>
+          </Button>
         </DialogFooter>
       </>
     );
@@ -144,33 +147,30 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone, onFail }: TodoE
       <DialogBody>
         <label className="block">
           <span className={labelClass}>標題</span>
-          <input
-            value={title}
+          <Input value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={TODO_TITLE_MAX}
             placeholder="要做什麼？"
-            className="neo-field"
-          />
+            
+ />
         </label>
         <div className="grid grid-cols-2 gap-2">
           <label className="block">
             <span className={labelClass}>日期</span>
-            <input
-              type="date"
+            <Input type="date"
               value={dueDate ?? ""}
               onChange={(e) => changeDueDate(e.target.value === "" ? null : e.target.value)}
-              className="neo-field"
-            />
+              
+ />
           </label>
           <label className="block">
             <span className={labelClass}>時間</span>
-            <input
-              type="time"
+            <Input type="time"
               value={dueTime ?? ""}
               disabled={dueDate === null}
               onChange={(e) => setDueTime(e.target.value === "" ? null : e.target.value)}
-              className="neo-field disabled:opacity-50"
-            />
+              className="disabled:opacity-50"
+ />
           </label>
         </div>
 
@@ -191,13 +191,12 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone, onFail }: TodoE
 
         <label className="block">
           <span className={labelClass}>地點</span>
-          <input
-            value={location}
+          <Input value={location}
             onChange={(e) => setLocation(e.target.value)}
             maxLength={TODO_LOCATION_MAX}
             placeholder="例如：公司、台大動物醫院"
-            className="neo-field"
-          />
+            
+ />
         </label>
 
         <div role="radiogroup" aria-label="分類">
@@ -220,13 +219,12 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone, onFail }: TodoE
 
         <label className="block">
           <span className={labelClass}>備註</span>
-          <textarea
-            value={note}
+          <Textarea value={note}
             onChange={(e) => setNote(e.target.value)}
             maxLength={TODO_NOTE_MAX}
             rows={2}
-            className="neo-field py-1.5"
-          />
+            className="py-1.5"
+ />
         </label>
         {error ? <p className="text-sm font-bold text-red-700">{error}</p> : null}
       </DialogBody>
@@ -241,15 +239,15 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone, onFail }: TodoE
           </button>
         ) : null}
         <span className="flex-1" />
-        <button type="button" onClick={onDone} className="neo-btn">
+        <Button type="button" onClick={onDone}>
           取消
-        </button>
-        <button
+        </Button>
+        <Button variant="brand"
           type="submit"
-          className="neo-btn bg-brand shadow-[3px_3px_0_var(--foreground)]"
-        >
+          
+>
           儲存
-        </button>
+        </Button>
       </DialogFooter>
     </form>
   );

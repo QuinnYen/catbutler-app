@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { safeNext } from "@/lib/safe-next";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 export function SignInCard() {
   const { signInWithGoogle } = useAuth();
@@ -28,18 +30,18 @@ export function SignInCard() {
 
   return (
     <main className="safe-px safe-pt safe-pb flex min-h-dvh items-center justify-center">
-      <div className="w-full max-w-sm neo-box p-6 text-center">
+      <Card className="w-full max-w-sm p-6 text-center">
         <h1 className="text-2xl font-bold">CatButler 貓管家</h1>
         <p className="mt-2 text-sm opacity-70">每日行程、待辦、旅程規劃</p>
-        <button
+        <Button variant="brand"
           type="button"
           onClick={handleClick}
-          className="mt-6 w-full neo-btn bg-brand shadow-[3px_3px_0_var(--foreground)]"
-        >
+          className="mt-6 w-full"
+>
           使用 Google 登入
-        </button>
+        </Button>
         {error ? <p className="mt-3 text-sm text-red-600">{error}</p> : null}
-      </div>
+      </Card>
     </main>
   );
 }

@@ -17,6 +17,9 @@ import {
   tripMetaSchema,
   type TripColor,
 } from "@/schemas/trip-input";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 const COLOR_LABEL: Readonly<Record<TripColor, string>> = {
   mint: "薄荷",
@@ -99,53 +102,50 @@ export function TripEditor({ uid, trip, onCreated, onDone, onFail }: TripEditorP
       <DialogBody>
         <label className="block">
           <span className={labelClass}>旅程名稱</span>
-          <input
-            value={title}
+          <Input value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={TRIP_TITLE_MAX}
             placeholder="例如：京都三天兩夜"
-            className="neo-field"
-          />
+            
+ />
         </label>
         <label className="block">
           <span className={labelClass}>目的地</span>
-          <input
-            value={destination}
+          <Input value={destination}
             onChange={(e) => setDestination(e.target.value)}
             maxLength={TRIP_DESTINATION_MAX}
             placeholder="例如：京都、大阪"
-            className="neo-field"
-          />
+            
+ />
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
             <span className={labelClass}>第一天的日期（可留空）</span>
-            <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="neo-field" />
+            <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
           </label>
           {trip ? (
             <label className="block">
               <span className={labelClass}>預設幣別</span>
-              <input value={currency} onChange={(e) => setCurrency(e.target.value)} maxLength={3} className="neo-field uppercase" />
+              <Input value={currency} onChange={(e) => setCurrency(e.target.value)} maxLength={3} className="uppercase" />
             </label>
           ) : (
             <label className="block">
               <span className={labelClass}>天數</span>
-              <input
-                type="number"
+              <Input type="number"
                 inputMode="numeric"
                 min={1}
                 max={TRIP_MAX_DAYS}
                 value={dayCount}
                 onChange={(e) => setDayCount(e.target.value)}
-                className="neo-field"
-              />
+                
+ />
             </label>
           )}
         </div>
         {trip ? null : (
           <label className="block">
             <span className={labelClass}>預設幣別</span>
-            <input value={currency} onChange={(e) => setCurrency(e.target.value)} maxLength={3} className="neo-field uppercase" />
+            <Input value={currency} onChange={(e) => setCurrency(e.target.value)} maxLength={3} className="uppercase" />
           </label>
         )}
 
@@ -171,13 +171,12 @@ export function TripEditor({ uid, trip, onCreated, onDone, onFail }: TripEditorP
 
         <label className="block">
           <span className={labelClass}>簡介</span>
-          <textarea
-            value={summary}
+          <Textarea value={summary}
             onChange={(e) => setSummary(e.target.value)}
             maxLength={TRIP_SUMMARY_MAX}
             rows={3}
-            className="neo-field py-1.5"
-          />
+            className="py-1.5"
+ />
         </label>
 
         <label className="flex items-center gap-2 text-sm font-bold">
@@ -193,12 +192,12 @@ export function TripEditor({ uid, trip, onCreated, onDone, onFail }: TripEditorP
           </button>
         ) : null}
         <span className="flex-1" />
-        <button type="button" onClick={onDone} className="neo-btn">
+        <Button type="button" onClick={onDone}>
           取消
-        </button>
-        <button type="submit" className="neo-btn bg-brand shadow-[3px_3px_0_var(--foreground)]">
+        </Button>
+        <Button variant="brand" type="submit">
           {trip ? "儲存" : "建立"}
-        </button>
+        </Button>
       </DialogFooter>
     </form>
   );

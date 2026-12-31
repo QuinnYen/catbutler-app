@@ -5,6 +5,9 @@ import { useState } from "react";
 import { ConnectedApps } from "@/components/connected-apps";
 import { HandleForm } from "@/components/handle-form";
 import type { AppUser, UserDoc } from "@/schemas/user";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cardClassName } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 interface SettingsViewProps {
   user: AppUser;
@@ -17,22 +20,22 @@ export function SettingsView({ user, profile }: SettingsViewProps) {
   return (
     <div className="safe-px safe-pt safe-pb mx-auto min-h-dvh max-w-2xl">
       <header className="flex items-center gap-3">
-        <Link href="/app" className="neo-btn flex items-center rounded-full shadow-[3px_3px_0_var(--foreground)]">
+        <Link href="/app" className={cn(buttonVariants(), "flex items-center rounded-full shadow-[3px_3px_0_var(--foreground)]")}>
           ‹ 首頁
         </Link>
         <h1 className="flex-1 text-2xl font-black">設定</h1>
       </header>
 
-      <section className="neo-box mt-5 p-4">
+      <section className={cn(cardClassName, "mt-5 p-4")}>
         <h2 className="font-black">帳號</h2>
         <p className="mt-2 text-sm">已用 Google 登入：{user.email ?? user.displayName}</p>
         <div className="mt-3 flex items-center justify-between gap-3">
           <p className="text-sm">
             帳號名稱：<span className="font-bold">@{profile.handle}</span>
           </p>
-          <button type="button" onClick={() => setEditingHandle((v) => !v)} className="neo-btn">
+          <Button type="button" onClick={() => setEditingHandle((v) => !v)}>
             {editingHandle ? "取消" : "更改"}
-          </button>
+          </Button>
         </div>
         {editingHandle ? (
           <div className="mt-3">

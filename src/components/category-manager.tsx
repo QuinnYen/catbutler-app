@@ -9,6 +9,9 @@ import { getDb } from "@/lib/firebase";
 import { subscribeLists, subscribeTodos } from "@/lib/todo-store";
 import { visibleTodos } from "@/lib/todo-view";
 import type { Todo, TodoList } from "@/schemas/todo";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cardClassName } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 interface CategoryManagerProps {
   uid: string;
@@ -59,7 +62,7 @@ export function CategoryManager({ uid }: CategoryManagerProps) {
       <header className="flex items-center gap-3">
         <Link
           href="/app/todos"
-          className="neo-btn flex items-center rounded-full shadow-[3px_3px_0_var(--foreground)]"
+          className={cn(buttonVariants(), "flex items-center rounded-full shadow-[3px_3px_0_var(--foreground)]")}
         >
           ‹ 返回
         </Link>
@@ -77,7 +80,7 @@ export function CategoryManager({ uid }: CategoryManagerProps) {
           ) : (
             <ul className="grid gap-2.5">
               {sorted.map((list) => (
-                <li key={list.id} className="neo-box !rounded-2xl !shadow-[3px_3px_0_var(--foreground)]">
+                <li key={list.id} className={cn(cardClassName, "!rounded-2xl !shadow-[3px_3px_0_var(--foreground)]")}>
                   <button
                     type="button"
                     onClick={() => setSheet({ mode: "edit", id: list.id })}
@@ -93,13 +96,13 @@ export function CategoryManager({ uid }: CategoryManagerProps) {
               ))}
             </ul>
           )}
-          <button
+          <Button variant="brand"
             type="button"
             onClick={() => setSheet({ mode: "new" })}
-            className="neo-btn mt-4 w-full bg-brand shadow-[3px_3px_0_var(--foreground)]"
-          >
+            className="mt-4 w-full"
+>
             ＋ 新增分類
-          </button>
+          </Button>
         </section>
       ) : null}
 

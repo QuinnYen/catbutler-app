@@ -14,6 +14,8 @@ import { visibleTodos } from "@/lib/todo-view";
 import { useToday } from "@/lib/use-today";
 import { useTrips } from "@/lib/use-trips";
 import type { AppUser, UserDoc } from "@/schemas/user";
+import { cardClassName } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 interface HomeViewProps {
   user: AppUser;
@@ -30,7 +32,7 @@ interface TileProps {
 }
 
 const tileClass =
-  "neo-box flex flex-col !rounded-3xl p-4 !shadow-[5px_5px_0_var(--foreground)] text-left";
+  cn(cardClassName, "flex flex-col !rounded-3xl p-4 !shadow-[5px_5px_0_var(--foreground)] text-left");
 
 function Tile({ title, href, color, className = "", children }: TileProps) {
   const body = (
@@ -95,7 +97,7 @@ export function HomeView({ user, profile }: HomeViewProps) {
 
   return (
     <div className="safe-px safe-pt safe-pb mx-auto min-h-dvh max-w-2xl">
-      <header className="neo-box flex items-center gap-3 !rounded-3xl p-3 !shadow-[5px_5px_0_var(--foreground)]">
+      <header className={cn(cardClassName, "flex items-center gap-3 !rounded-3xl p-3 !shadow-[5px_5px_0_var(--foreground)]")}>
         <Avatar>
           {user.photoURL ? <AvatarImage src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : null}
           <AvatarFallback>{(user.displayName ?? user.email ?? "?").slice(0, 1).toUpperCase()}</AvatarFallback>

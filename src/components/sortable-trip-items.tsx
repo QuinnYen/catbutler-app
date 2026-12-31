@@ -20,6 +20,8 @@ import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
 import { TYPE_TAG, formatCost } from "@/components/trip-view";
 import { ITEM_TYPE_LABELS, type TripItem } from "@/schemas/trip-input";
+import { cardClassName } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 function SortableRow({ item, onOpen }: { item: TripItem; onOpen: (item: TripItem) => void }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
@@ -28,9 +30,9 @@ function SortableRow({ item, onOpen }: { item: TripItem; onOpen: (item: TripItem
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`neo-box flex items-stretch overflow-hidden !rounded-2xl !shadow-[3px_3px_0_var(--foreground)] ${
+      className={cn(cardClassName, `flex items-stretch overflow-hidden !rounded-2xl !shadow-[3px_3px_0_var(--foreground)] ${
         item.hidden ? "border-dashed opacity-70" : ""
-      } ${isDragging ? "relative z-10 opacity-80" : ""}`}
+      } ${isDragging ? "relative z-10 opacity-80" : ""}`)}
     >
       <button type="button" onClick={() => onOpen(item)} className="min-h-14 min-w-0 flex-1 px-3 py-2 text-left">
         <span className="flex flex-wrap items-center gap-1.5">

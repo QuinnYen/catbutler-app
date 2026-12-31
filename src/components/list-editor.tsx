@@ -6,6 +6,8 @@ import { getDb } from "@/lib/firebase";
 import { createList, deleteList, renameList } from "@/lib/todo-store";
 import type { TodoList } from "@/schemas/todo";
 import { LIST_NAME_MAX, listInputSchema } from "@/schemas/todo-input";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 interface ListEditorProps {
   uid: string;
@@ -54,12 +56,11 @@ export function ListEditor({ uid, list, onDone, onFail }: ListEditorProps) {
       <DialogBody>
         <label className="block">
           <span className="mb-1 block text-xs font-bold">分類名稱</span>
-          <input
-            value={name}
+          <Input value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={LIST_NAME_MAX}
-            className="neo-field"
-          />
+            
+ />
         </label>
         {error ? <p className="text-sm font-bold text-red-700">{error}</p> : null}
         {list ? <p className="text-xs opacity-70">分類內的待辦不會被刪除，會移回未分類。</p> : null}
@@ -77,15 +78,15 @@ export function ListEditor({ uid, list, onDone, onFail }: ListEditorProps) {
           </button>
         ) : null}
         <span className="flex-1" />
-        <button type="button" onClick={() => onDone(null)} className="neo-btn">
+        <Button type="button" onClick={() => onDone(null)}>
           取消
-        </button>
-        <button
+        </Button>
+        <Button variant="brand"
           type="submit"
-          className="neo-btn bg-brand shadow-[3px_3px_0_var(--foreground)]"
-        >
+          
+>
           儲存
-        </button>
+        </Button>
       </DialogFooter>
     </form>
   );

@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { grantsResponseSchema, type GrantItem } from "@/schemas/grants";
+import { Button } from "@/components/ui/button";
+import { cardClassName } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 const SCOPE_LABELS = { read: "讀取", write: "寫入" } as const;
 
@@ -53,7 +56,7 @@ export function ConnectedApps() {
   }
 
   return (
-    <section className="neo-box mt-5 p-4">
+    <section className={cn(cardClassName, "mt-5 p-4")}>
       <h2 className="font-black">已授權的應用程式</h2>
       <p className="mt-1 text-xs opacity-70">這些應用程式可以透過 MCP 讀取或修改你的待辦。撤銷後立即失效，要再用需重新授權。</p>
       {error !== null ? <p className="mt-2 text-sm">{error}</p> : null}
@@ -69,13 +72,12 @@ export function ConnectedApps() {
               </p>
               <p className="text-xs opacity-70">授權於 {formatTime(grant.createdAt)}，最後使用 {formatTime(grant.lastUsedAt)}</p>
             </div>
-            <button
-              type="button"
-              className="neo-btn shrink-0"
+            <Button type="button"
+              className="shrink-0"
               onClick={confirming === grant.id ? () => void revoke(grant.id) : () => setConfirming(grant.id)}
-            >
+>
               {confirming === grant.id ? "確定撤銷？" : "撤銷"}
-            </button>
+            </Button>
           </li>
         ))}
       </ul>

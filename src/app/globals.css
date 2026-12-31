@@ -40,27 +40,3 @@ svg.lucide {
 @utility safe-pb {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
-
-/* 厚框色塊：粗黑框加硬陰影，全站共用 */
-@utility neo-box {
-  border: 3px solid var(--foreground);
-  border-radius: 1rem;
-  background: #fff;
-  box-shadow: 4px 4px 0 var(--foreground);
-}
-@utility neo-btn {
-  min-height: 2.75rem;
-  border: 3px solid var(--foreground);
-  border-radius: 0.875rem;
-  background: #fff;
-  padding-inline: 1rem;
-  font-weight: 700;
-}
-@utility neo-field {
-  min-height: 2.5rem;
-  width: 100%;
-  border: 3px solid var(--foreground);
-  border-radius: 0.875rem;
-  background: #fff;
-  padding-inline: 0.65rem;
-}

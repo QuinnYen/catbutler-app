@@ -24,6 +24,9 @@ import { reorderedOrders, trashDaysLeft, trashedItems } from "@/lib/todo-view";
 import { useToday } from "@/lib/use-today";
 import type { Daily } from "@/schemas/daily";
 import { TRASH_DAYS } from "@/schemas/todo-input";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 interface DailyBoardProps {
   uid: string;
@@ -34,7 +37,7 @@ type EditorState = { mode: "new" } | { mode: "edit"; id: string };
 
 const ICON_BUTTON =
   "flex size-11 shrink-0 items-center justify-center rounded-xl border-[3px] border-foreground bg-white shadow-[3px_3px_0_var(--foreground)]";
-const BACK_BUTTON = "neo-btn flex items-center rounded-full shadow-[3px_3px_0_var(--foreground)]";
+const BACK_BUTTON = cn(buttonVariants(), "flex items-center rounded-full shadow-[3px_3px_0_var(--foreground)]");
 
 function todayHeading(today: string): string {
   return `今天（${Number(today.slice(5, 7))}/${Number(today.slice(8))} 週${weekdayChar(weekdayOf(today))}）`;
@@ -101,13 +104,13 @@ export function DailyBoard({ uid }: DailyBoardProps) {
             ‹ 返回
           </button>
           <h1 className="min-w-0 flex-1 break-words text-2xl font-black leading-tight">{detailDaily.title}</h1>
-          <button
+          <Button variant="brand"
             type="button"
             onClick={() => setEditor({ mode: "edit", id: detailDaily.id })}
-            className="neo-btn rounded-full bg-brand shadow-[3px_3px_0_var(--foreground)]"
-          >
+            className="rounded-full"
+>
             編輯
-          </button>
+          </Button>
         </header>
       );
     }
@@ -212,7 +215,7 @@ export function DailyBoard({ uid }: DailyBoardProps) {
             </>
           ) : (
             <>
-              <div className="neo-box !rounded-3xl !bg-mint p-4 !shadow-[5px_5px_0_var(--foreground)]">
+              <Card className="!rounded-3xl !bg-mint p-4 !shadow-[5px_5px_0_var(--foreground)]">
                 <p className="text-sm font-bold">{todayHeading(today)}</p>
                 <p className="text-4xl font-black leading-tight">
                   {doneCount} / {total}
@@ -226,7 +229,7 @@ export function DailyBoard({ uid }: DailyBoardProps) {
                     style={{ width: total === 0 ? "0%" : `${(doneCount / total) * 100}%` }}
                   />
                 </div>
-              </div>
+              </Card>
 
               {active.length === 0 ? (
                 <p className="mt-8 text-center text-sm">還沒有每日項目，按「新增」建立第一個</p>
@@ -261,13 +264,13 @@ export function DailyBoard({ uid }: DailyBoardProps) {
 
               <div className="safe-px pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-20">
                 <div className={`mx-auto flex max-w-2xl justify-end ${updateAvailable ? "mb-[4.5rem]" : ""}`}>
-                  <button
+                  <Button variant="brand"
                     type="button"
                     onClick={() => setEditor({ mode: "new" })}
-                    className="neo-btn pointer-events-auto !min-h-14 rounded-full bg-brand px-5 text-base font-black shadow-[4px_4px_0_var(--foreground)]"
-                  >
+                    className="pointer-events-auto !min-h-14 rounded-full px-5 text-base font-black shadow-[4px_4px_0_var(--foreground)]"
+>
                     ＋ 新增
-                  </button>
+                  </Button>
                 </div>
               </div>
             </>

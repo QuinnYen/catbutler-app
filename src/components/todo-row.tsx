@@ -5,6 +5,8 @@ import { Heart } from "lucide-react";
 import { repeatSummary } from "@/lib/todo-format";
 import { dueLabel, type DueTone } from "@/lib/todo-view";
 import type { Todo } from "@/schemas/todo";
+import { cardClassName } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 const DUE_TONE_CLASS: Record<DueTone, string> = {
   overdue: "text-red-700",
@@ -33,9 +35,9 @@ export function TodoRow({ todo, listName, today, onToggle, onOpen, onToggleImpor
     <li
       ref={rowRef}
       style={style}
-      className={`neo-box flex items-center !rounded-2xl !shadow-[3px_3px_0_var(--foreground)] ${
+      className={cn(cardClassName, `flex items-center !rounded-2xl !shadow-[3px_3px_0_var(--foreground)] ${
         dragging ? "relative z-10 !bg-lemon/40 !shadow-[7px_7px_0_var(--foreground)]" : ""
-      }`}
+      }`)}
     >
       <button
         type="button"

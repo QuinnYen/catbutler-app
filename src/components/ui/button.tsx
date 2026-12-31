@@ -9,18 +9,18 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default:
+        plain: "bg-white hover:bg-foreground/5",
+        shadow:
           "bg-white shadow-[3px_3px_0_var(--foreground)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[1px_1px_0_var(--foreground)]",
         brand:
           "bg-brand shadow-[3px_3px_0_var(--foreground)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[1px_1px_0_var(--foreground)]",
-        ghost: "bg-white hover:bg-lemon",
       },
       size: {
         default: "min-h-11 rounded-[0.875rem] px-4",
         icon: "size-11 rounded-[0.875rem]",
       },
     },
-    defaultVariants: { variant: "default", size: "default" },
+    defaultVariants: { variant: "plain", size: "default" },
   },
 );
 

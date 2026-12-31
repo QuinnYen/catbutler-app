@@ -1,6 +1,9 @@
 import { dayDateLabel, tripDateRange } from "@/lib/trip-edit";
 import { costTotals, type PublicItem, type PublicTrip } from "@/lib/trip-public";
 import { ITEM_TYPE_LABELS, type Cost, type ItemType, type TripColor } from "@/schemas/trip-input";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { cardClassName } from "@/components/ui/card";
 
 export const TRIP_COLOR_CLASS: Readonly<Record<TripColor, string>> = {
   mint: "bg-mint",
@@ -40,7 +43,7 @@ function ItemCard({ item }: { item: PublicItem }) {
   return (
     <li className="flex gap-2">
       <p className="w-14 shrink-0 pt-2 text-right text-sm font-black">{time}</p>
-      <div className={`neo-box min-w-0 flex-1 !rounded-2xl border-l-[10px] px-3 py-2 !shadow-[3px_3px_0_var(--foreground)] ${TYPE_BAR[item.type]}`}>
+      <div className={cn(cardClassName, `min-w-0 flex-1 !rounded-2xl border-l-[10px] px-3 py-2 !shadow-[3px_3px_0_var(--foreground)] ${TYPE_BAR[item.type]}`)}>
         <p className="break-words">
           <span className={`mr-1.5 inline-block rounded-full border-2 border-foreground px-2 text-xs font-black ${TYPE_TAG[item.type]}`}>
             {ITEM_TYPE_LABELS[item.type]}
@@ -85,7 +88,7 @@ export function TripView({ trip, copyHref }: { trip: PublicTrip; copyHref?: stri
   const totals = trip.showCosts ? costTotals(trip) : [];
   return (
     <article>
-      <header className={`neo-box !rounded-3xl p-4 !shadow-[5px_5px_0_var(--foreground)] ${TRIP_COLOR_CLASS[trip.color]}`}>
+      <header className={cn(cardClassName, `!rounded-3xl p-4 !shadow-[5px_5px_0_var(--foreground)] ${TRIP_COLOR_CLASS[trip.color]}`)}>
         {trip.ownerHandle !== "" ? <p className="text-xs font-black opacity-75">由 @{trip.ownerHandle} 規劃</p> : null}
         <h1 className="mt-0.5 break-words text-3xl font-black leading-tight">{trip.title}</h1>
         <p className="mt-1 text-sm font-bold">{meta}</p>
@@ -131,13 +134,13 @@ export function TripView({ trip, copyHref }: { trip: PublicTrip; copyHref?: stri
       ))}
 
       {copyHref !== undefined ? (
-        <a href={copyHref} className="neo-btn mt-6 block bg-brand text-center shadow-[3px_3px_0_var(--foreground)]">
+        <a href={copyHref} className={cn(buttonVariants({ variant: "brand" }), "mt-6 block text-center")}>
           複製到我的旅程
         </a>
       ) : null}
 
       {totals.length > 0 ? (
-        <p className="neo-box mt-6 !rounded-2xl px-3 py-2 text-sm font-black !shadow-[3px_3px_0_var(--foreground)]">
+        <p className={cn(cardClassName, "mt-6 !rounded-2xl px-3 py-2 text-sm font-black !shadow-[3px_3px_0_var(--foreground)]")}>
           費用合計　{totals.map(formatCost).join(" ＋ ")}
         </p>
       ) : null}
