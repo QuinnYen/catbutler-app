@@ -3,6 +3,7 @@
 // 每次最多處理 SCAN_LIMIT 筆，不開長連線；用法：node scripts/purge-shares.mjs
 import { applicationDefault, getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
+import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 /** 須與 src/schemas/trip-input.ts 的 SHARE_GRACE_DAYS 一致（測試會比對）。 */
@@ -35,5 +36,8 @@ export async function purgeShares(db, now) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const app = getApps()[0] ?? initializeApp({ credential: applicationDefault(), projectId: "catbutler-app" });
   const result = await purgeShares(getFirestore(app), Date.now());
-  console.log(`purge-shares: scanned ${result.scanned}, deleted ${result.deleted}`);
+  const line = `purge-shares: scanned ${result.scanned}, deleted ${result.deleted}`;
+  console.log(line);
+  // 在 GitHub Actions 的執行摘要頁顯示結果。
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Purge shares\n\n- 掃描 ${result.scanned} 筆\n- 刪除 ${result.deleted} 筆\n`);
 }
