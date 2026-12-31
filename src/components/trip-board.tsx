@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { SearchIcon, MoreIcon, TrashIcon } from "@/components/icons";
+import { Search, Ellipsis, Trash2 } from "lucide-react";
 import { MenuItem, PopoverMenu } from "@/components/popover-menu";
 import { Sheet } from "@/components/sheet";
 import { TrashView } from "@/components/trash-view";
@@ -107,7 +107,7 @@ export function TripBoard({ uid, handle }: TripBoardProps) {
             ‹ 首頁
           </Link>
           <h1 className="min-w-0 flex-1 whitespace-nowrap text-2xl font-black">旅程</h1>
-          <PopoverMenu trigger={<MoreIcon />} triggerLabel="更多" triggerClassName={ICON_BUTTON} panelClassName="right-0 w-56">
+          <PopoverMenu trigger={<Ellipsis size={20} />} triggerLabel="更多" triggerClassName={ICON_BUTTON} panelClassName="right-0 w-56">
             {(close) => (
               <MenuItem
                 onSelect={() => {
@@ -115,7 +115,7 @@ export function TripBoard({ uid, handle }: TripBoardProps) {
                   close();
                 }}
               >
-                <TrashIcon />
+                <Trash2 size={20} />
                 垃圾桶
                 {trashed.length > 0 ? (
                   <span className="ml-auto rounded-full border-2 border-foreground bg-lemon px-2 text-xs">{trashed.length}</span>
@@ -150,7 +150,7 @@ export function TripBoard({ uid, handle }: TripBoardProps) {
         <section className="mt-4" aria-label="旅程列表">
           {active.length > 0 ? (
             <label className="neo-field flex items-center gap-2">
-              <SearchIcon aria-hidden="true" />
+              <Search size={20} />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}

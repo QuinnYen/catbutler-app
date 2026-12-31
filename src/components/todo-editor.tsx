@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { HeartIcon } from "@/components/icons";
+import { Heart } from "lucide-react";
 import { SheetBody, SheetFooter, SheetHeader } from "@/components/sheet";
 import { TodoReminderForm } from "@/components/todo-reminder-form";
 import { TodoRepeatForm } from "@/components/todo-repeat-form";
@@ -137,7 +137,7 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone, onFail }: TodoE
               important ? "bg-pink-200 text-pink-500" : "bg-white"
             }`}
           >
-            <HeartIcon size={18} filled={important} />
+            <Heart size={18} fill={important ? "currentColor" : "none"} />
           </button>
         }
       />

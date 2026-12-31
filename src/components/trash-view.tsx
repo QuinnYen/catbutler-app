@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CloseIcon, RestoreIcon } from "@/components/icons";
+import { X, RotateCcw } from "lucide-react";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/sheet";
 
 /** 垃圾桶一列：待辦與每日項目共用。 */
@@ -77,7 +77,7 @@ export function TrashView({ noun, retentionDays, items, onRestore, onDelete, onE
                 onClick={() => setPending({ kind: "restore", entry })}
                 className="flex size-10 shrink-0 items-center justify-center rounded-xl border-[3px] border-foreground bg-mint"
               >
-                <RestoreIcon size={18} />
+                <RotateCcw size={18} />
               </button>
               <button
                 type="button"
@@ -85,7 +85,7 @@ export function TrashView({ noun, retentionDays, items, onRestore, onDelete, onE
                 onClick={() => setPending({ kind: "delete", entry })}
                 className="flex size-10 shrink-0 items-center justify-center rounded-xl border-[3px] border-red-700 bg-white text-red-700"
               >
-                <CloseIcon size={18} />
+                <X size={18} />
               </button>
             </li>
           ))}

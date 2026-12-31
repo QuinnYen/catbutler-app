@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode, Ref } from "react";
-import { HeartIcon } from "@/components/icons";
+import { Heart } from "lucide-react";
 import { repeatSummary } from "@/lib/todo-format";
 import { dueLabel, type DueTone } from "@/lib/todo-view";
 import type { Todo } from "@/schemas/todo";
@@ -83,7 +83,7 @@ export function TodoRow({ todo, listName, today, onToggle, onOpen, onToggleImpor
         onClick={() => onToggleImportant(todo)}
         className={`flex size-11 shrink-0 items-center justify-center ${todo.important ? "text-pink-500" : ""}`}
       >
-        <HeartIcon filled={todo.important} />
+        <Heart size={20} fill={todo.important ? "currentColor" : "none"} />
       </button>
       {grip}
     </li>

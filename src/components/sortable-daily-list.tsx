@@ -18,7 +18,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { DailyRow } from "@/components/daily-row";
-import { GripIcon } from "@/components/icons";
+import { GripVertical } from "lucide-react";
 import type { Daily } from "@/schemas/daily";
 
 interface SortableRowProps {
@@ -49,7 +49,7 @@ function SortableRow({ daily, doneDates, today, onOpen }: SortableRowProps) {
           {...attributes}
           {...listeners}
         >
-          <GripIcon />
+          <GripVertical size={20} />
         </button>
       }
     />

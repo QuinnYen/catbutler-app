@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { BroomIcon, FolderIcon, MoreIcon, SearchIcon, SortIcon, TrashIcon } from "@/components/icons";
+import { BrushCleaning, Folder, Ellipsis, Search, ArrowUpDown, Trash2 } from "lucide-react";
 import { MenuItem, PopoverMenu } from "@/components/popover-menu";
 import { Sheet } from "@/components/sheet";
 import { SortableTodoList } from "@/components/sortable-todo-list";
@@ -183,7 +183,7 @@ export function TodoBoard({ uid }: TodoBoardProps) {
             ‹
           </button>
           <label className="neo-field flex min-h-11 flex-1 items-center gap-2 !rounded-xl font-bold">
-            <SearchIcon size={18} />
+            <Search size={18} />
             <input
               type="search"
               value={query}
@@ -218,10 +218,10 @@ export function TodoBoard({ uid }: TodoBoardProps) {
         </Link>
         <h1 className="min-w-0 flex-1 whitespace-nowrap text-2xl font-black">待辦清單</h1>
         <button type="button" aria-label="搜尋" onClick={() => setScreen("search")} className={ICON_BUTTON}>
-          <SearchIcon />
+          <Search size={20} />
         </button>
         <PopoverMenu
-          trigger={<MoreIcon />}
+          trigger={<Ellipsis size={20} />}
           triggerLabel="更多"
           triggerClassName={ICON_BUTTON}
           panelClassName="right-0 w-56"
@@ -234,7 +234,7 @@ export function TodoBoard({ uid }: TodoBoardProps) {
                   close();
                 }}
               >
-                <TrashIcon />
+                <Trash2 size={20} />
                 垃圾桶
                 {trashCount > 0 ? (
                   <span className="ml-auto rounded-full border-2 border-foreground bg-lemon px-2 text-xs">
@@ -248,7 +248,7 @@ export function TodoBoard({ uid }: TodoBoardProps) {
                   close();
                 }}
               >
-                <FolderIcon />
+                <Folder size={20} />
                 管理分類
               </MenuItem>
               <MenuItem
@@ -258,7 +258,7 @@ export function TodoBoard({ uid }: TodoBoardProps) {
                   close();
                 }}
               >
-                <BroomIcon />
+                <BrushCleaning size={20} />
                 清除全部已完成
               </MenuItem>
             </>
@@ -400,7 +400,7 @@ export function TodoBoard({ uid }: TodoBoardProps) {
                 sortMode === "manual" ? "bg-lemon" : "bg-white"
               }`}
             >
-              <SortIcon />
+              <ArrowUpDown size={20} />
             </button>
           </div>
 

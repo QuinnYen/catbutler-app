@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { doneDatesOf, useDailyData } from "@/components/daily-data";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { UserMenu } from "@/components/user-menu";
 import { isDue } from "@/lib/daily-calc";
 import { todayTaipei } from "@/lib/date";
@@ -95,17 +96,19 @@ export function HomeView({ user, profile }: HomeViewProps) {
   return (
     <div className="safe-px safe-pt safe-pb mx-auto min-h-dvh max-w-2xl">
       <header className="neo-box flex items-center gap-3 !rounded-3xl p-3 !shadow-[5px_5px_0_var(--foreground)]">
-        <UserMenu user={user} onSignOut={signOut} />
+        <Avatar>
+          {user.photoURL ? <AvatarImage src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : null}
+          <AvatarFallback>{(user.displayName ?? user.email ?? "?").slice(0, 1).toUpperCase()}</AvatarFallback>
+        </Avatar>
         <div className="min-w-0 flex-1">
           <p className="truncate text-lg font-black">{user.displayName ?? user.email}</p>
           <p className="truncate text-sm opacity-75">@{profile.handle}</p>
         </div>
+        <UserMenu onSignOut={signOut} />
       </header>
 
       <h1 className="mb-4 mt-6 text-3xl font-black leading-tight">
-        {todayCount === null || todayCount === 0 ? "今天沒有待辦，" : `今天有 ${todayCount} 件事，`}
-        <br />
-        CatButler 貓管家
+        {todayCount === null || todayCount === 0 ? "今天沒有待辦" : `今天有 ${todayCount} 件事`}
       </h1>
 
       <div className="grid grid-cols-2 gap-3.5">

@@ -17,7 +17,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripIcon } from "@/components/icons";
+import { GripVertical } from "lucide-react";
 import { TodoRow } from "@/components/todo-row";
 import type { Todo } from "@/schemas/todo";
 
@@ -57,7 +57,7 @@ function SortableRow({ todo, listNames, today, onToggle, onOpen, onToggleImporta
           {...attributes}
           {...listeners}
         >
-          <GripIcon />
+          <GripVertical size={20} />
         </button>
       }
     />

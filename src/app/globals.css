@@ -2,7 +2,7 @@
 
 /* 厚框色塊風格只有淺色版，不跟隨系統深色模式。 */
 :root {
-  --background: #e9e4ff;
+  --background: #ffffff;
   --foreground: #111111;
   color-scheme: light;
 }
@@ -25,6 +25,11 @@ body {
 }
 
 /* 單一版面：安全區域只在此處理一次，所有頁面共用 */
+/* Lucide 圖示統一粗線條，配合厚框風格 */
+svg.lucide {
+  stroke-width: 3;
+}
+
 @utility safe-px {
   padding-left: max(1rem, env(safe-area-inset-left));
   padding-right: max(1rem, env(safe-area-inset-right));

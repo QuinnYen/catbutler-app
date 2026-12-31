@@ -6,7 +6,7 @@ import { doneDatesOf, useDailyData } from "@/components/daily-data";
 import { DailyDetail } from "@/components/daily-detail";
 import { DailyEditor } from "@/components/daily-editor";
 import { DailyRow } from "@/components/daily-row";
-import { MoreIcon, SortIcon, TrashIcon } from "@/components/icons";
+import { Ellipsis, ArrowUpDown, Trash2 } from "lucide-react";
 import { MenuItem, PopoverMenu } from "@/components/popover-menu";
 import { Sheet } from "@/components/sheet";
 import { SortableDailyList } from "@/components/sortable-daily-list";
@@ -132,9 +132,9 @@ export function DailyBoard({ uid }: DailyBoardProps) {
             reordering ? "bg-lemon" : "bg-white"
           }`}
         >
-          <SortIcon />
+          <ArrowUpDown size={20} />
         </button>
-        <PopoverMenu trigger={<MoreIcon />} triggerLabel="更多" triggerClassName={ICON_BUTTON} panelClassName="right-0 w-56">
+        <PopoverMenu trigger={<Ellipsis size={20} />} triggerLabel="更多" triggerClassName={ICON_BUTTON} panelClassName="right-0 w-56">
           {(close) => (
             <MenuItem
               onSelect={() => {
@@ -143,7 +143,7 @@ export function DailyBoard({ uid }: DailyBoardProps) {
                 close();
               }}
             >
-              <TrashIcon />
+              <Trash2 size={20} />
               垃圾桶
               {trashed.length > 0 ? (
                 <span className="ml-auto rounded-full border-2 border-foreground bg-lemon px-2 text-xs">{trashed.length}</span>

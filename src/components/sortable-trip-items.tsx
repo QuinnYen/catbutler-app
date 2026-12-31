@@ -17,7 +17,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripIcon } from "@/components/icons";
+import { GripVertical } from "lucide-react";
 import { TYPE_TAG, formatCost } from "@/components/trip-view";
 import { ITEM_TYPE_LABELS, type TripItem } from "@/schemas/trip-input";
 
@@ -52,7 +52,7 @@ function SortableRow({ item, onOpen }: { item: TripItem; onOpen: (item: TripItem
         {...attributes}
         {...listeners}
       >
-        <GripIcon />
+        <GripVertical size={20} />
       </button>
     </li>
   );

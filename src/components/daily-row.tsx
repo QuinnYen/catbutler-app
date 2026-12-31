@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode, Ref } from "react";
-import { CheckIcon } from "@/components/icons";
+import { Check } from "lucide-react";
 import { currentStreak, statusRange, streakLabel, weekdaysLabel, type DayStatus } from "@/lib/daily-calc";
 import type { Daily } from "@/schemas/daily";
 
@@ -61,7 +61,7 @@ export function DailyRow({ daily, doneDates, today, onToggle, onOpen, grip, rowR
               doneToday ? "bg-mint" : "bg-white"
             }`}
           >
-            {doneToday ? <CheckIcon size={16} /> : null}
+            {doneToday ? <Check size={16} /> : null}
           </span>
         </button>
       ) : (
