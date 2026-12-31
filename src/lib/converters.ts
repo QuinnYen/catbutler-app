@@ -6,6 +6,7 @@ import {
   type WithFieldValue,
 } from "firebase/firestore";
 import { type DailyDoc, type DailyLogDoc, dailyDocSchema, dailyLogDocSchema } from "@/schemas/daily";
+import { type TripDoc, tripDocSchema } from "@/schemas/trip";
 import { type ListDoc, type TodoDoc, listDocSchema, todoDocSchema } from "@/schemas/todo";
 import {
   handleDocSchema,
@@ -52,4 +53,10 @@ export const dailyLogConverter: FirestoreDataConverter<DailyLogDoc, DocumentData
   toFirestore: (value: WithFieldValue<DailyLogDoc>): WithFieldValue<DocumentData> => value,
   fromFirestore: (snapshot: QueryDocumentSnapshot): DailyLogDoc =>
     dailyLogDocSchema.parse(snapshot.data(LOCAL_READ)),
+};
+
+export const tripConverter: FirestoreDataConverter<TripDoc, DocumentData> = {
+  toFirestore: (value: WithFieldValue<TripDoc>): WithFieldValue<DocumentData> => value,
+  fromFirestore: (snapshot: QueryDocumentSnapshot): TripDoc =>
+    tripDocSchema.parse(snapshot.data(LOCAL_READ)),
 };

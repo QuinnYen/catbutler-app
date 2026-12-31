@@ -11,6 +11,7 @@ import { getDb } from "@/lib/firebase";
 import { subscribeTodos } from "@/lib/todo-store";
 import { visibleTodos } from "@/lib/todo-view";
 import { useToday } from "@/lib/use-today";
+import { useTrips } from "@/lib/use-trips";
 import type { AppUser, UserDoc } from "@/schemas/user";
 
 interface HomeViewProps {
@@ -79,10 +80,17 @@ function useDailyProgress(uid: string): { done: number; total: number } | null {
   return { done: due.filter((d) => doneDatesOf(data, d.id).has(today)).length, total: due.length };
 }
 
+/** 旅程數（不含垃圾桶）。 */
+function useTripCount(uid: string): number | null {
+  const { trips } = useTrips(uid);
+  return trips === null ? null : trips.filter((t) => t.purgeAt === null).length;
+}
+
 export function HomeView({ user, profile }: HomeViewProps) {
   const { signOut } = useAuth();
   const todayCount = useTodayCount(user.uid);
   const dailyProgress = useDailyProgress(user.uid);
+  const tripCount = useTripCount(user.uid);
 
   return (
     <div className="safe-px safe-pt safe-pb mx-auto min-h-dvh max-w-2xl">
@@ -108,8 +116,8 @@ export function HomeView({ user, profile }: HomeViewProps) {
         <Tile title="每日項目" href="/app/dailies" color="bg-lemon" className="min-h-28">
           {dailyProgress === null ? "–" : dailyProgress.total === 0 ? "今天沒有要做的" : `今天 ${dailyProgress.done} / ${dailyProgress.total}`}
         </Tile>
-        <Tile title="旅程規劃" color="bg-lilac" className="min-h-28">
-          即將推出
+        <Tile title="旅程規劃" href="/app/trips" color="bg-lilac" className="min-h-28">
+          {tripCount === null ? "–" : tripCount === 0 ? "還沒有旅程" : `${tripCount} 個旅程`}
         </Tile>
         <Tile title="制縣等級" color="bg-salmon" className="col-span-2 min-h-28">
           即將推出

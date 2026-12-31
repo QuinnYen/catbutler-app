@@ -135,6 +135,25 @@ service cloud.firestore {
         && d.doneAt == request.time;
     }
 
+    // 旅程（長度上限與 src/schemas/trip-input.ts 一致）。days 內的項目規則看不進去，完整驗證在 zod。
+    // visibility、shareId 只能由伺服器（Admin SDK）改：建立時必為 private 與 null，更新時不可變。
+    function tripValid(d) {
+      return d.keys().hasOnly(['title', 'destination', 'summary', 'startDate', 'currency', 'color', 'showCosts', 'days', 'visibility', 'shareId', 'purgeAt', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['title', 'destination', 'summary', 'startDate', 'currency', 'color', 'showCosts', 'days', 'visibility', 'shareId', 'purgeAt', 'createdAt', 'updatedAt'])
+        && d.title is string && d.title.size() >= 1 && d.title.size() <= 100
+        && d.destination is string && d.destination.size() <= 100
+        && d.summary is string && d.summary.size() <= 500
+        && validDueDate(d.startDate)
+        && d.currency is string && d.currency.matches('^[A-Z]{3}$')
+        && d.color in ['mint', 'lemon', 'lilac', 'salmon', 'coral']
+        && d.showCosts is bool
+        && d.days is list && d.days.size() >= 1 && d.days.size() <= 60
+        && d.visibility in ['private', 'unlisted', 'public']
+        && (d.shareId == null || (d.shareId is string && d.shareId.size() == 22))
+        && validPurgeAt(d.purgeAt)
+        && d.updatedAt == request.time;
+    }
+
     match /users/{uid} {
       allow get: if isOwner(uid);
 
@@ -175,6 +194,20 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time;
         allow update: if isOwner(uid)
           && dailyValid(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt;
+      }
+
+      match /trips/{tripId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && tripValid(request.resource.data)
+          && request.resource.data.visibility == 'private'
+          && request.resource.data.shareId == null
+          && request.resource.data.createdAt == request.time;
+        allow update: if isOwner(uid)
+          && tripValid(request.resource.data)
+          && request.resource.data.visibility == resource.data.visibility
+          && request.resource.data.shareId == resource.data.shareId
           && request.resource.data.createdAt == resource.data.createdAt;
       }
 

@@ -17,6 +17,7 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { trip } from "./trip-fixtures";
 import { RESERVED_HANDLES } from "@/schemas/handle";
 import { HandleTakenError, claimHandle, ensureUserDoc } from "@/lib/user-store";
 import {
@@ -46,6 +47,8 @@ import {
   updateDaily,
 } from "@/lib/daily-store";
 import { DAILY_NOTE_MAX, DAILY_ORDER_MAX, DAILY_TITLE_MAX, dailyLogId, type DailyInput } from "@/schemas/daily-input";
+import { createTrip, deleteTrip, emptyTripTrash, restoreTrip, saveTripDays, subscribeTrips, trashTrip, updateTripMeta } from "@/lib/trip-store";
+import { TRIP_MAX_DAYS, TRIP_SUMMARY_MAX, TRIP_TITLE_MAX, type TripMeta } from "@/schemas/trip-input";
 import type { Todo } from "@/schemas/todo";
 import { LIST_NAME_MAX, TODO_NOTE_MAX, TODO_ORDER_MAX, TODO_TITLE_MAX, type TodoInput } from "@/schemas/todo-input";
 import type { AppUser } from "@/schemas/user";
@@ -647,5 +650,115 @@ describe("預設拒絕", () => {
     await assertFails(setDoc(doc(db, "users", "alice", "mcpActivity", "x"), { tool: "x" }));
     await assertFails(setDoc(doc(db, "publicTrips", "x"), { a: 1 }));
     await assertFails(setDoc(doc(db, "users", "alice", "secrets", "x"), { a: 1 }));
+  });
+});
+
+const { days: baseDays, ...baseMeta } = trip();
+
+function rawTrip(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    ...baseMeta,
+    days: baseDays,
+    visibility: "private",
+    shareId: null,
+    purgeAt: null,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  };
+}
+
+async function tripIdsOf(uid: string): Promise<string[]> {
+  const snap = await getDocs(collection(dbOf(uid), "users", uid, "trips"));
+  return snap.docs.map((d) => d.id);
+}
+
+describe("trips", () => {
+  it("本人可新增、修改、丟進垃圾桶、還原、永久刪除，別人不行", async () => {
+    const db = dbOf("alice");
+    const { id, written } = createTrip(db, "alice", trip());
+    await assertSucceeds(written);
+    const meta: TripMeta = { ...baseMeta, title: "大阪" };
+    await assertSucceeds(updateTripMeta(db, "alice", id, meta));
+    await assertSucceeds(saveTripDays(db, "alice", id, [...baseDays, { title: "", note: "", items: [] }]));
+    await assertSucceeds(trashTrip(db, "alice", id));
+    await assertSucceeds(restoreTrip(db, "alice", id));
+    await assertFails(trashTrip(dbOf("bob"), "alice", id));
+    await assertFails(updateTripMeta(dbOf("bob"), "alice", id, meta));
+    await assertFails(getDoc(doc(dbOf("bob"), "users", "alice", "trips", id)));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore() as unknown as Firestore, "users", "alice", "trips", id)));
+    await assertSucceeds(deleteTrip(db, "alice", id));
+    expect(await tripIdsOf("alice")).toHaveLength(0);
+  });
+
+  it("欄位、型別與長度都要檢查", async () => {
+    const col = collection(dbOf("alice"), "users", "alice", "trips");
+    await assertFails(setDoc(doc(col, "a"), rawTrip({ title: "" })));
+    await assertFails(setDoc(doc(col, "b"), rawTrip({ title: "x".repeat(TRIP_TITLE_MAX + 1) })));
+    await assertFails(setDoc(doc(col, "c"), rawTrip({ summary: "x".repeat(TRIP_SUMMARY_MAX + 1) })));
+    await assertFails(setDoc(doc(col, "d"), rawTrip({ startDate: "3/14" })));
+    await assertFails(setDoc(doc(col, "e"), rawTrip({ currency: "twd" })));
+    await assertFails(setDoc(doc(col, "f"), rawTrip({ color: "red" })));
+    await assertFails(setDoc(doc(col, "g"), rawTrip({ days: [] })));
+    await assertFails(setDoc(doc(col, "h"), rawTrip({ days: Array.from({ length: TRIP_MAX_DAYS + 1 }, () => ({ title: "", note: "", items: [] })) })));
+    await assertFails(setDoc(doc(col, "i"), rawTrip({ showCosts: "yes" })));
+    await assertFails(setDoc(doc(col, "j"), rawTrip({ extra: 1 })));
+    await assertFails(setDoc(doc(col, "k"), { ...baseMeta, days: baseDays, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+    await assertSucceeds(setDoc(doc(col, "l"), rawTrip()));
+    await assertSucceeds(setDoc(doc(col, "m"), rawTrip({ startDate: null })));
+  });
+
+  it("visibility 與 shareId 客戶端不可設定或修改", async () => {
+    const col = collection(dbOf("alice"), "users", "alice", "trips");
+    await assertFails(setDoc(doc(col, "a"), rawTrip({ visibility: "public" })));
+    await assertFails(setDoc(doc(col, "b"), rawTrip({ visibility: "unlisted" })));
+    await assertFails(setDoc(doc(col, "c"), rawTrip({ shareId: "x".repeat(22) })));
+    await assertSucceeds(setDoc(doc(col, "d"), rawTrip()));
+    await assertFails(updateDoc(doc(col, "d"), { visibility: "public", updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(col, "d"), { shareId: "x".repeat(22), updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(doc(col, "d"), { title: "改", updatedAt: serverTimestamp() }));
+    // 伺服器端（略過規則）設定後，客戶端仍不能改回去。
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const admin = ctx.firestore() as unknown as Firestore;
+      await updateDoc(doc(admin, "users", "alice", "trips", "d"), { visibility: "unlisted", shareId: "s".repeat(22) });
+    });
+    await assertFails(updateDoc(doc(col, "d"), { visibility: "private", shareId: null, updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(doc(col, "d"), { title: "再改", updatedAt: serverTimestamp() }));
+  });
+
+  it("createdAt 不可偽造或修改，updatedAt 必須是伺服器時間", async () => {
+    const col = collection(dbOf("alice"), "users", "alice", "trips");
+    await assertFails(setDoc(doc(col, "a"), rawTrip({ createdAt: Timestamp.fromMillis(0) })));
+    await assertFails(setDoc(doc(col, "b"), rawTrip({ updatedAt: Timestamp.fromMillis(0) })));
+    await assertSucceeds(setDoc(doc(col, "c"), rawTrip()));
+    await assertFails(updateDoc(doc(col, "c"), { createdAt: Timestamp.fromMillis(0), updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(col, "c"), { title: "改" }));
+  });
+
+  it("purgeAt 必須約為現在加 30 天；垃圾桶的旅程可還原、永久刪除、清空", async () => {
+    const db = dbOf("alice");
+    const col = collection(db, "users", "alice", "trips");
+    const day = 24 * 60 * 60 * 1000;
+    await assertFails(setDoc(doc(col, "a"), rawTrip({ purgeAt: Timestamp.fromMillis(Date.now() + 5 * day) })));
+    await assertFails(setDoc(doc(col, "b"), rawTrip({ purgeAt: Timestamp.fromMillis(Date.now() + 60 * day) })));
+    await assertSucceeds(setDoc(doc(col, "c"), rawTrip({ purgeAt: Timestamp.fromMillis(Date.now() + 30 * day) })));
+    await assertSucceeds(restoreTrip(db, "alice", "c"));
+    await assertSucceeds(trashTrip(db, "alice", "c"));
+    await assertSucceeds(emptyTripTrash(db, "alice", ["c"]));
+    expect(await tripIdsOf("alice")).toEqual([]);
+  });
+
+  it("訂閱讀得到本機尚未同步的旅程（serverTimestamp 以預估值讀出）", async () => {
+    const db = dbOf("alice");
+    const seen = new Promise<string[]>((resolve, reject) => {
+      const stop = subscribeTrips(db, "alice", (trips) => {
+        if (trips.length > 0) {
+          stop();
+          resolve(trips.map((t) => t.title));
+        }
+      }, reject);
+    });
+    createTrip(db, "alice", trip());
+    expect(await seen).toEqual(["京都三天兩夜"]);
   });
 });
