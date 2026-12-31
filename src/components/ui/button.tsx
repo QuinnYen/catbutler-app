@@ -10,7 +10,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-white shadow-[3px_3px_0_var(--foreground)] hover:translate-x-[2px] hover:translate-y-[2px] hover:bg-lemon hover:shadow-[1px_1px_0_var(--foreground)]",
+          "bg-white shadow-[3px_3px_0_var(--foreground)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[1px_1px_0_var(--foreground)]",
         brand:
           "bg-brand shadow-[3px_3px_0_var(--foreground)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[1px_1px_0_var(--foreground)]",
         ghost: "bg-white hover:bg-lemon",

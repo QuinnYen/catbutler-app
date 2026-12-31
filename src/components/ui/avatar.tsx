@@ -21,7 +21,7 @@ function AvatarImage({ className, ...props }: ComponentProps<typeof AvatarPrimit
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
-      className={cn("aspect-square size-full scale-125 object-cover", className)}
+      className={cn("aspect-square size-full scale-200 object-cover", className)}
       {...props}
     />
   );
