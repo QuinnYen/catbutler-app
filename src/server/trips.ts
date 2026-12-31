@@ -76,6 +76,35 @@ export interface WriteResult {
   warnings: TripWarning[];
 }
 
+/**
+ * 新增一個私人旅程（整份驗證過的內容）。總數上限在交易內檢查；audit 為 null 時不寫稽核（App 端的操作）。
+ * 永遠建立為 private，分享設定只有 shares.ts 能改。
+ */
+export async function insertTrip(
+  uid: string,
+  input: TripInput,
+  auditInfo: { audit: AuditContext; fields: readonly string[] } | null,
+): Promise<string> {
+  const col = userCollection(uid, "trips");
+  const ref = col.doc();
+  await getAdminDb().runTransaction(async (tx) => {
+    const { count } = (await tx.get(col.count())).data();
+    if (count >= TRIP_MAX_TRIPS) {
+      throw new ToolInputError(`旅程已達 ${TRIP_MAX_TRIPS} 個上限（含垃圾桶內的），請先到垃圾桶永久刪除不要的旅程`);
+    }
+    tx.set(ref, {
+      ...input,
+      visibility: "private",
+      shareId: null,
+      purgeAt: null,
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    if (auditInfo !== null) writeAudit(tx, uid, auditInfo.audit, ref.id, auditInfo.fields);
+  });
+  return ref.id;
+}
+
 /** 整份匯入。永遠建立為 private；每個使用者最多 TRIP_MAX_TRIPS 個。 */
 export async function createTrip(uid: string, args: CreateTripArgs, audit: AuditContext): Promise<WriteResult> {
   const input = parseTrip({
@@ -92,24 +121,8 @@ export async function createTrip(uid: string, args: CreateTripArgs, audit: Audit
       items: (day.items ?? []).map(newItemFromInput),
     })),
   });
-  const col = userCollection(uid, "trips");
-  const ref = col.doc();
-  await getAdminDb().runTransaction(async (tx) => {
-    const { count } = (await tx.get(col.count())).data();
-    if (count >= TRIP_MAX_TRIPS) {
-      throw new ToolInputError(`旅程已達 ${TRIP_MAX_TRIPS} 個上限（含垃圾桶內的），請先請使用者在 App 的垃圾桶永久刪除不要的旅程`);
-    }
-    tx.set(ref, {
-      ...input,
-      visibility: "private",
-      shareId: null,
-      purgeAt: null,
-      createdAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-    });
-    writeAudit(tx, uid, audit, ref.id, Object.keys(args));
-  });
-  return { trip: await readTripOrThrow(uid, ref.id), warnings: tripWarnings(input) };
+  const id = await insertTrip(uid, input, { audit, fields: Object.keys(args) });
+  return { trip: await readTripOrThrow(uid, id), warnings: tripWarnings(input) };
 }
 
 /**

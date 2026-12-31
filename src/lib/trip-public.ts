@@ -17,6 +17,7 @@ export interface PublicTrip {
   destination: string;
   summary: string;
   startDate: string | null;
+  currency: string;
   color: TripColor;
   ownerHandle: string;
   showCosts: boolean;
@@ -56,6 +57,7 @@ export function toPublicTrip(trip: TripInput, ownerHandle: string): PublicTrip {
     destination: trip.destination,
     summary: trip.summary,
     startDate: trip.startDate,
+    currency: trip.currency,
     color: trip.color,
     ownerHandle,
     showCosts: trip.showCosts,

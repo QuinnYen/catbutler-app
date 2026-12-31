@@ -40,3 +40,30 @@ export function tripJsonLd(trip: PublicTrip, url: string): Record<string, unknow
 export function jsonLdString(data: Record<string, unknown>): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }
+
+/** 預覽圖用色（與 globals.css 的色塊一致）。 */
+export const OG_COLORS: Readonly<Record<PublicTrip["color"], string>> = {
+  mint: "#8ee6c1",
+  lemon: "#ffe45c",
+  lilac: "#b9a6ff",
+  salmon: "#ff9d8f",
+  coral: "#ff7a66",
+};
+
+const OG_TITLE_MAX = 36;
+
+export interface OgText {
+  title: string;
+  meta: string;
+  owner: string;
+}
+
+/** 預覽圖上的文字：只用公開輸出的標題、目的地、天數；過長的標題截斷。 */
+export function ogText(trip: PublicTrip): OgText {
+  const title = trip.title.length > OG_TITLE_MAX ? `${trip.title.slice(0, OG_TITLE_MAX - 1)}…` : trip.title;
+  return {
+    title,
+    meta: [trip.destination, `${trip.days.length} 天`].filter((part) => part !== "").join(" · "),
+    owner: trip.ownerHandle !== "" ? `由 @${trip.ownerHandle} 規劃` : "",
+  };
+}

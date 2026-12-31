@@ -79,7 +79,7 @@ function ItemCard({ item }: { item: PublicItem }) {
  * 唯讀的旅程版面：編輯畫面的「預覽」與公開頁（P3c）共用。純展示（沒有 hooks 與事件），
  * 所有天依序排開，天數導覽用頁內錨點，沒有 JavaScript 也能完整閱讀。
  */
-export function TripView({ trip }: { trip: PublicTrip }) {
+export function TripView({ trip, copyHref }: { trip: PublicTrip; copyHref?: string }) {
   const range = tripDateRange(trip.startDate, trip.days.length);
   const meta = [trip.destination, range, `${trip.days.length} 天`].filter((part) => part !== "").join(" · ");
   const totals = trip.showCosts ? costTotals(trip) : [];
@@ -129,6 +129,12 @@ export function TripView({ trip }: { trip: PublicTrip }) {
           )}
         </section>
       ))}
+
+      {copyHref !== undefined ? (
+        <a href={copyHref} className="neo-btn mt-6 block bg-brand text-center shadow-[3px_3px_0_var(--foreground)]">
+          複製到我的旅程
+        </a>
+      ) : null}
 
       {totals.length > 0 ? (
         <p className="neo-box mt-6 !rounded-2xl px-3 py-2 text-sm font-black !shadow-[3px_3px_0_var(--foreground)]">

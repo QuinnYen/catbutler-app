@@ -46,7 +46,7 @@ export default async function SharedTripPage({ params }: PageProps) {
   if (shared === null) notFound();
   return (
     <main className="safe-px safe-pt safe-pb mx-auto min-h-dvh max-w-2xl">
-      <TripView trip={shared.trip} />
+      <TripView trip={shared.trip} copyHref={`/app/trips/copy?from=${shareId}`} />
       {shared.visibility === "public" ? (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(tripJsonLd(shared.trip, `${appOrigin()}/t/${shareId}`)) }} />
       ) : null}
