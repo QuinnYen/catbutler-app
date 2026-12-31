@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { SheetBody, SheetFooter, SheetHeader } from "@/components/sheet";
+import { DialogBody, DialogFooter, DialogHeader } from "@/components/ui/dialog";
 import { getDb } from "@/lib/firebase";
 import { createList, deleteList, renameList } from "@/lib/todo-store";
 import type { TodoList } from "@/schemas/todo";
@@ -50,8 +50,8 @@ export function ListEditor({ uid, list, onDone, onFail }: ListEditorProps) {
 
   return (
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-col">
-      <SheetHeader title={list ? "編輯分類" : "新增分類"} onClose={() => onDone(null)} />
-      <SheetBody>
+      <DialogHeader title={list ? "編輯分類" : "新增分類"} onClose={() => onDone(null)} />
+      <DialogBody>
         <label className="block">
           <span className="mb-1 block text-xs font-bold">分類名稱</span>
           <input
@@ -63,8 +63,8 @@ export function ListEditor({ uid, list, onDone, onFail }: ListEditorProps) {
         </label>
         {error ? <p className="text-sm font-bold text-red-700">{error}</p> : null}
         {list ? <p className="text-xs opacity-70">分類內的待辦不會被刪除，會移回未分類。</p> : null}
-      </SheetBody>
-      <SheetFooter>
+      </DialogBody>
+      <DialogFooter>
         {list ? (
           <button
             type="button"
@@ -86,7 +86,7 @@ export function ListEditor({ uid, list, onDone, onFail }: ListEditorProps) {
         >
           儲存
         </button>
-      </SheetFooter>
+      </DialogFooter>
     </form>
   );
 }

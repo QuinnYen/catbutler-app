@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/sheet";
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog";
 import { SortableTripItems } from "@/components/sortable-trip-items";
 import { TripShareSheet } from "@/components/trip-share-sheet";
 import { TripEditor } from "@/components/trip-editor";
@@ -219,50 +219,58 @@ export function TripDetail({ uid, handle, trip }: TripDetailProps) {
         </section>
       ) : null}
 
-      <Sheet open={itemEditorOpen} title="行程項目" onClose={() => setItemEditor(null)}>
-        {itemEditorOpen ? (
-          <TripItemEditor
-            key={editingItem?.id ?? "new"}
-            item={editingItem}
-            dayIndex={current}
-            days={days}
-            startDate={trip.startDate}
-            currency={trip.currency}
-            onSave={save}
-            onDone={() => setItemEditor(null)}
-          />
-        ) : null}
-      </Sheet>
+      <Dialog open={itemEditorOpen} onOpenChange={(open) => !open && setItemEditor(null)}>
+        <DialogContent>
+          {itemEditorOpen ? (
+            <TripItemEditor
+              key={editingItem?.id ?? "new"}
+              item={editingItem}
+              dayIndex={current}
+              days={days}
+              startDate={trip.startDate}
+              currency={trip.currency}
+              onSave={save}
+              onDone={() => setItemEditor(null)}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
 
-      <Sheet open={metaOpen} title="旅程資料" onClose={() => setMetaOpen(false)}>
-        {metaOpen ? (
-          <TripEditor uid={uid} trip={trip} onCreated={() => setMetaOpen(false)} onDone={() => setMetaOpen(false)} onFail={fail} />
-        ) : null}
-      </Sheet>
+      <Dialog open={metaOpen} onOpenChange={(open) => !open && setMetaOpen(false)}>
+        <DialogContent>
+          {metaOpen ? (
+            <TripEditor uid={uid} trip={trip} onCreated={() => setMetaOpen(false)} onDone={() => setMetaOpen(false)} onFail={fail} />
+          ) : null}
+        </DialogContent>
+      </Dialog>
 
-      <Sheet open={shareOpen} title="分享" onClose={() => setShareOpen(false)}>
-        {shareOpen ? <TripShareSheet trip={trip} onClose={() => setShareOpen(false)} /> : null}
-      </Sheet>
+      <Dialog open={shareOpen} onOpenChange={(open) => !open && setShareOpen(false)}>
+        <DialogContent>
+          {shareOpen ? <TripShareSheet trip={trip} onClose={() => setShareOpen(false)} /> : null}
+        </DialogContent>
+      </Dialog>
 
-      <Sheet open={confirmDay} title="刪除這一天" onClose={() => setConfirmDay(false)}>
-        {confirmDay ? (
-          <>
-            <SheetHeader title="刪除這一天？" onClose={() => setConfirmDay(false)} />
-            <SheetBody>
-              <p className="text-sm">第 {current + 1} 天的 {day?.items.length ?? 0} 個項目會一起刪除，之後的天數往前遞補，無法還原。</p>
-            </SheetBody>
-            <SheetFooter>
-              <span className="flex-1" />
-              <button type="button" onClick={() => setConfirmDay(false)} className="neo-btn">
-                取消
-              </button>
-              <button type="button" onClick={handleRemoveDay} className="neo-btn border-red-700 text-red-700">
-                刪除
-              </button>
-            </SheetFooter>
-          </>
-        ) : null}
-      </Sheet>
+      <Dialog open={confirmDay} onOpenChange={(open) => !open && setConfirmDay(false)}>
+        <DialogContent>
+          {confirmDay ? (
+            <>
+              <DialogHeader title="刪除這一天？" onClose={() => setConfirmDay(false)} />
+              <DialogBody>
+                <p className="text-sm">第 {current + 1} 天的 {day?.items.length ?? 0} 個項目會一起刪除，之後的天數往前遞補，無法還原。</p>
+              </DialogBody>
+              <DialogFooter>
+                <span className="flex-1" />
+                <button type="button" onClick={() => setConfirmDay(false)} className="neo-btn">
+                  取消
+                </button>
+                <button type="button" onClick={handleRemoveDay} className="neo-btn border-red-700 text-red-700">
+                  刪除
+                </button>
+              </DialogFooter>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

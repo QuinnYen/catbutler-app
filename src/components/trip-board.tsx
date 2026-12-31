@@ -10,7 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Sheet } from "@/components/sheet";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { TrashView } from "@/components/trash-view";
 import { TripDetail } from "@/components/trip-detail";
 import { TripEditor } from "@/components/trip-editor";
@@ -198,20 +198,22 @@ export function TripBoard({ uid, handle }: TripBoardProps) {
         </section>
       )}
 
-      <Sheet open={creating} title="新增旅程" onClose={() => setCreating(false)}>
-        {creating ? (
-          <TripEditor
-            uid={uid}
-            trip={null}
-            onCreated={(newId) => {
-              setCreating(false);
-              router.push(`/app/trips?id=${newId}`);
-            }}
-            onDone={() => setCreating(false)}
-            onFail={fail}
-          />
-        ) : null}
-      </Sheet>
+      <Dialog open={creating} onOpenChange={(open) => !open && setCreating(false)}>
+        <DialogContent>
+          {creating ? (
+            <TripEditor
+              uid={uid}
+              trip={null}
+              onCreated={(newId) => {
+                setCreating(false);
+                router.push(`/app/trips?id=${newId}`);
+              }}
+              onDone={() => setCreating(false)}
+              onFail={fail}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { X, RotateCcw } from "lucide-react";
-import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/sheet";
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog";
 
 /** 垃圾桶一列：待辦與每日項目共用。 */
 export interface TrashEntry {
@@ -91,34 +91,36 @@ export function TrashView({ noun, retentionDays, items, onRestore, onDelete, onE
           ))}
         </ul>
       )}
-      <Sheet open={pending !== null} title="確認" onClose={() => setPending(null)}>
-        {pending ? (
-          <>
-            <SheetHeader title={confirmTitle(pending, noun)} />
-            <SheetBody>
-              <p className="text-sm">{confirmMessage(pending, noun)}</p>
-            </SheetBody>
-            <SheetFooter>
-              <button
-                type="button"
-                onClick={() => setPending(null)}
-                className="min-h-11 flex-1 rounded-xl border-[3px] border-foreground bg-white font-bold"
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                onClick={() => confirm(pending)}
-                className={`min-h-11 flex-1 rounded-xl border-[3px] font-bold ${
-                  pending.kind === "restore" ? "border-foreground bg-mint" : "border-red-700 bg-red-700 text-white"
-                }`}
-              >
-                {pending.kind === "restore" ? "還原" : pending.kind === "delete" ? "永久刪除" : "清空"}
-              </button>
-            </SheetFooter>
-          </>
-        ) : null}
-      </Sheet>
+      <Dialog open={pending !== null} onOpenChange={(open) => !open && setPending(null)}>
+        <DialogContent>
+          {pending ? (
+            <>
+              <DialogHeader title={confirmTitle(pending, noun)} />
+              <DialogBody>
+                <p className="text-sm">{confirmMessage(pending, noun)}</p>
+              </DialogBody>
+              <DialogFooter>
+                <button
+                  type="button"
+                  onClick={() => setPending(null)}
+                  className="min-h-11 flex-1 rounded-xl border-[3px] border-foreground bg-white font-bold"
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  onClick={() => confirm(pending)}
+                  className={`min-h-11 flex-1 rounded-xl border-[3px] font-bold ${
+                    pending.kind === "restore" ? "border-foreground bg-mint" : "border-red-700 bg-red-700 text-white"
+                  }`}
+                >
+                  {pending.kind === "restore" ? "還原" : pending.kind === "delete" ? "永久刪除" : "清空"}
+                </button>
+              </DialogFooter>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

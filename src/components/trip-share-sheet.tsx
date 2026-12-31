@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SheetBody, SheetFooter, SheetHeader } from "@/components/sheet";
+import { DialogBody, DialogFooter, DialogHeader } from "@/components/ui/dialog";
 import { updateSharing, type SharingChange } from "@/lib/trip-share-client";
 import type { Trip } from "@/schemas/trip";
 import { SHARE_GRACE_DAYS, VISIBILITY_LABEL, type Visibility } from "@/schemas/trip-input";
@@ -60,8 +60,8 @@ export function TripShareSheet({ trip, onClose }: TripShareSheetProps) {
 
   return (
     <>
-      <SheetHeader title="分享" onClose={onClose} />
-      <SheetBody>
+      <DialogHeader title="分享" onClose={onClose} />
+      <DialogBody>
         <div role="radiogroup" aria-label="分享方式" className="grid gap-2">
           {OPTIONS.map((option) => (
             <button
@@ -143,13 +143,13 @@ export function TripShareSheet({ trip, onClose }: TripShareSheetProps) {
         ) : null}
 
         {error ? <p className="mt-3 text-sm font-bold text-red-700">{error}</p> : null}
-      </SheetBody>
-      <SheetFooter>
+      </DialogBody>
+      <DialogFooter>
         <span className="flex-1" />
         <button type="button" onClick={onClose} className="neo-btn">
           完成
         </button>
-      </SheetFooter>
+      </DialogFooter>
     </>
   );
 }

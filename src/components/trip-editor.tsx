@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { SheetBody, SheetFooter, SheetHeader } from "@/components/sheet";
+import { DialogBody, DialogFooter, DialogHeader } from "@/components/ui/dialog";
 import { TRIP_COLOR_CLASS } from "@/components/trip-view";
 import { getDb } from "@/lib/firebase";
 import { emptyDay } from "@/lib/trip-edit";
@@ -95,8 +95,8 @@ export function TripEditor({ uid, trip, onCreated, onDone, onFail }: TripEditorP
 
   return (
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-col">
-      <SheetHeader title={trip ? "編輯旅程" : "新增旅程"} onClose={onDone} />
-      <SheetBody>
+      <DialogHeader title={trip ? "編輯旅程" : "新增旅程"} onClose={onDone} />
+      <DialogBody>
         <label className="block">
           <span className={labelClass}>旅程名稱</span>
           <input
@@ -185,8 +185,8 @@ export function TripEditor({ uid, trip, onCreated, onDone, onFail }: TripEditorP
           公開頁顯示費用（訂位代號與住宿地址永遠不公開）
         </label>
         {error ? <p className="text-sm font-bold text-red-700">{error}</p> : null}
-      </SheetBody>
-      <SheetFooter>
+      </DialogBody>
+      <DialogFooter>
         {trip ? (
           <button type="button" onClick={handleDelete} className="min-h-11 rounded-xl px-2 text-sm font-black text-red-700">
             刪除
@@ -199,7 +199,7 @@ export function TripEditor({ uid, trip, onCreated, onDone, onFail }: TripEditorP
         <button type="submit" className="neo-btn bg-brand shadow-[3px_3px_0_var(--foreground)]">
           {trip ? "儲存" : "建立"}
         </button>
-      </SheetFooter>
+      </DialogFooter>
     </form>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { SheetBody, SheetFooter, SheetHeader } from "@/components/sheet";
+import { DialogBody, DialogFooter, DialogHeader } from "@/components/ui/dialog";
 import { WEEKDAY_ORDER, weekdayChar } from "@/lib/daily-calc";
 import { createDaily, trashDaily, updateDaily } from "@/lib/daily-store";
 import { getDb } from "@/lib/firebase";
@@ -61,8 +61,8 @@ export function DailyEditor({ uid, daily, today, onDone, onFail }: DailyEditorPr
 
   return (
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-col">
-      <SheetHeader title={daily ? "編輯每日項目" : "新增每日項目"} onClose={onDone} />
-      <SheetBody>
+      <DialogHeader title={daily ? "編輯每日項目" : "新增每日項目"} onClose={onDone} />
+      <DialogBody>
         <label className="block">
           <span className={labelClass}>名稱</span>
           <input
@@ -128,8 +128,8 @@ export function DailyEditor({ uid, daily, today, onDone, onFail }: DailyEditorPr
           />
         </label>
         {error ? <p className="text-sm font-bold text-red-700">{error}</p> : null}
-      </SheetBody>
-      <SheetFooter>
+      </DialogBody>
+      <DialogFooter>
         {daily ? (
           <button type="button" onClick={handleDelete} className="min-h-11 rounded-xl px-2 text-sm font-black text-red-700">
             刪除
@@ -142,7 +142,7 @@ export function DailyEditor({ uid, daily, today, onDone, onFail }: DailyEditorPr
         <button type="submit" className="neo-btn bg-brand shadow-[3px_3px_0_var(--foreground)]">
           儲存
         </button>
-      </SheetFooter>
+      </DialogFooter>
     </form>
   );
 }

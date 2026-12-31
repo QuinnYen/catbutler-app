@@ -10,7 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Sheet } from "@/components/sheet";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { SortableTodoList } from "@/components/sortable-todo-list";
 import { TodoEditor } from "@/components/todo-editor";
 import { TodoRow } from "@/components/todo-row";
@@ -412,22 +412,24 @@ export function TodoBoard({ uid }: TodoBoardProps) {
         </section>
       ) : null}
 
-        <Sheet open={todoSheetOpen} title="待辦" onClose={() => setTodoSheet(null)}>
-          {todoSheetOpen ? (
-            <TodoEditor
-              key={editingTodo?.id ?? "new"}
-              uid={uid}
-              todo={editingTodo}
-              defaults={{
-                dueDate: today,
-                listId: filter.kind === "list" ? filter.id : null,
-              }}
-              lists={lists ?? []}
-              onDone={() => setTodoSheet(null)}
-              onFail={setActionError}
-            />
-          ) : null}
-        </Sheet>
+        <Dialog open={todoSheetOpen} onOpenChange={(open) => !open && setTodoSheet(null)}>
+          <DialogContent>
+            {todoSheetOpen ? (
+              <TodoEditor
+                key={editingTodo?.id ?? "new"}
+                uid={uid}
+                todo={editingTodo}
+                defaults={{
+                  dueDate: today,
+                  listId: filter.kind === "list" ? filter.id : null,
+                }}
+                lists={lists ?? []}
+                onDone={() => setTodoSheet(null)}
+                onFail={setActionError}
+              />
+            ) : null}
+          </DialogContent>
+        </Dialog>
     </div>
   );
 }

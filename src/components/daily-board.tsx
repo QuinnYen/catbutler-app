@@ -13,7 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Sheet } from "@/components/sheet";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { SortableDailyList } from "@/components/sortable-daily-list";
 import { TrashView } from "@/components/trash-view";
 import { useUpdateAvailable } from "@/components/update-toast";
@@ -275,18 +275,20 @@ export function DailyBoard({ uid }: DailyBoardProps) {
         </section>
       ) : null}
 
-      <Sheet open={editorOpen} title="每日項目" onClose={() => setEditor(null)}>
-        {editorOpen ? (
-          <DailyEditor
-            key={editingDaily?.id ?? "new"}
-            uid={uid}
-            daily={editingDaily}
-            today={today}
-            onDone={() => setEditor(null)}
-            onFail={fail}
-          />
-        ) : null}
-      </Sheet>
+      <Dialog open={editorOpen} onOpenChange={(open) => !open && setEditor(null)}>
+        <DialogContent>
+          {editorOpen ? (
+            <DailyEditor
+              key={editingDaily?.id ?? "new"}
+              uid={uid}
+              daily={editingDaily}
+              today={today}
+              onDone={() => setEditor(null)}
+              onFail={fail}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

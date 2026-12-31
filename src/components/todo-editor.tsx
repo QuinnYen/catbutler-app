@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Heart } from "lucide-react";
-import { SheetBody, SheetFooter, SheetHeader } from "@/components/sheet";
+import { DialogBody, DialogFooter, DialogHeader } from "@/components/ui/dialog";
 import { TodoReminderForm } from "@/components/todo-reminder-form";
 import { TodoRepeatForm } from "@/components/todo-repeat-form";
 import { getDb } from "@/lib/firebase";
@@ -92,11 +92,11 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone, onFail }: TodoE
   if (view !== "main") {
     return (
       <>
-        <SheetHeader
+        <DialogHeader
           title={view === "repeat" ? "重複" : "提醒"}
           onBack={() => setView("main")}
         />
-        <SheetBody>
+        <DialogBody>
           {view === "repeat" ? (
             <TodoRepeatForm value={repeat} dueDate={dueDate} onChange={setRepeat} />
           ) : (
@@ -107,8 +107,8 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone, onFail }: TodoE
               onChange={setReminders}
             />
           )}
-        </SheetBody>
-        <SheetFooter>
+        </DialogBody>
+        <DialogFooter>
           <span className="flex-1" />
           <button
             type="button"
@@ -117,14 +117,14 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone, onFail }: TodoE
           >
             完成
           </button>
-        </SheetFooter>
+        </DialogFooter>
       </>
     );
   }
 
   return (
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-col">
-      <SheetHeader
+      <DialogHeader
         title={todo ? "編輯待辦" : "新增待辦"}
         onClose={onDone}
         actions={
@@ -141,7 +141,7 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone, onFail }: TodoE
           </button>
         }
       />
-      <SheetBody>
+      <DialogBody>
         <label className="block">
           <span className={labelClass}>標題</span>
           <input
@@ -229,8 +229,8 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone, onFail }: TodoE
           />
         </label>
         {error ? <p className="text-sm font-bold text-red-700">{error}</p> : null}
-      </SheetBody>
-      <SheetFooter>
+      </DialogBody>
+      <DialogFooter>
         {todo ? (
           <button
             type="button"
@@ -250,7 +250,7 @@ export function TodoEditor({ uid, todo, defaults, lists, onDone, onFail }: TodoE
         >
           儲存
         </button>
-      </SheetFooter>
+      </DialogFooter>
     </form>
   );
 }

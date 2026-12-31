@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ListEditor } from "@/components/list-editor";
-import { Sheet } from "@/components/sheet";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { todayTaipei } from "@/lib/date";
 import { getDb } from "@/lib/firebase";
 import { subscribeLists, subscribeTodos } from "@/lib/todo-store";
@@ -103,17 +103,19 @@ export function CategoryManager({ uid }: CategoryManagerProps) {
         </section>
       ) : null}
 
-      <Sheet open={sheetOpen} title="分類" onClose={() => setSheet(null)}>
-        {sheetOpen ? (
-          <ListEditor
-            key={editing?.id ?? "new"}
-            uid={uid}
-            list={editing}
-            onFail={setActionError}
-            onDone={() => setSheet(null)}
-          />
-        ) : null}
-      </Sheet>
+      <Dialog open={sheetOpen} onOpenChange={(open) => !open && setSheet(null)}>
+        <DialogContent>
+          {sheetOpen ? (
+            <ListEditor
+              key={editing?.id ?? "new"}
+              uid={uid}
+              list={editing}
+              onFail={setActionError}
+              onDone={() => setSheet(null)}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
