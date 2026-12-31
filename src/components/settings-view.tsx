@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { ConnectedApps } from "@/components/connected-apps";
-import { HandleForm } from "@/components/handle-form";
+import { HandleField } from "@/components/handle-field";
 import type { AppUser, UserDoc } from "@/schemas/user";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { cardClassName } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -15,8 +14,6 @@ interface SettingsViewProps {
 }
 
 export function SettingsView({ user, profile }: SettingsViewProps) {
-  const [editingHandle, setEditingHandle] = useState(false);
-
   return (
     <div className="safe-px safe-pt safe-pb min-h-dvh bg-home">
       <div className="mx-auto max-w-2xl">
@@ -30,25 +27,9 @@ export function SettingsView({ user, profile }: SettingsViewProps) {
         <section className={cn(cardClassName, "mt-5 p-4")}>
           <h2 className="font-black">帳號</h2>
           <p className="mt-2 text-sm">已用 Google 登入：{user.email ?? user.displayName}</p>
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <p className="text-sm">
-              帳號名稱：<span className="font-bold">@{profile.handle}</span>
-            </p>
-            <Button type="button" onClick={() => setEditingHandle((v) => !v)}>
-              {editingHandle ? "取消" : "更改"}
-            </Button>
+          <div className="mt-3">
+            <HandleField uid={user.uid} handle={profile.handle ?? ""} />
           </div>
-          {editingHandle ? (
-            <div className="mt-3">
-              <HandleForm
-                uid={user.uid}
-                currentHandle={profile.handle}
-                submitLabel="儲存"
-                onDone={() => setEditingHandle(false)}
-              />
-              <p className="mt-2 text-xs opacity-70">舊名稱的網址會保留 30 天並自動導向新名稱。</p>
-            </div>
-          ) : null}
         </section>
 
         <ConnectedApps />

@@ -136,6 +136,8 @@ export async function exchangeAuthorizationCode(
     });
     if (!snap.exists) return invalid("授權碼無效");
     const code = codeDocSchema.parse(snap.data());
+    // 同一個 client 重新授權會取代舊授權；先讀完再寫（交易規定）。
+    const sameClient = await tx.get(grants(db).where("uid", "==", code.uid).where("clientId", "==", code.clientId));
     if (code.usedAt !== null) {
       if (code.grantId !== null) tx.update(grants(db).doc(code.grantId), { revokedAt: now });
       return invalid("授權碼已使用");
@@ -148,6 +150,9 @@ export async function exchangeAuthorizationCode(
     if (!verifyPkce(request.code_verifier, code.codeChallenge)) return invalid("PKCE 驗證失敗");
     if (request.resource !== undefined && request.resource !== code.resource) {
       return { kind: "fail", error: new OAuthError("invalid_target", "resource 與授權時不符") };
+    }
+    for (const old of sameClient.docs) {
+      if (grantDocSchema.parse(old.data()).revokedAt === null) tx.update(old.ref, { revokedAt: Timestamp.fromDate(now) });
     }
     const grantRef = grants(db).doc();
     const grant: GrantDoc = buildGrant(code, access, refresh, now);

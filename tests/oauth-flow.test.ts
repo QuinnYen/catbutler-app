@@ -474,6 +474,15 @@ describe("/api/grants（設定頁）", () => {
     expect(((await (await grantsGet(grantsRequest("GET"))).json()) as { grants: unknown[] }).grants).toEqual([]);
   });
 
+  it("同一個應用重新授權會取代舊授權，列表只剩一筆", async () => {
+    const first = await getTokens();
+    const second = await getTokens();
+    expect(((await (await grantsGet(grantsRequest("GET"))).json()) as { grants: unknown[] }).grants).toHaveLength(1);
+    expect((await mcpCall(first.access_token, INITIALIZE)).status).toBe(401);
+    expect((await refresh(first.refresh_token)).status).toBe(400);
+    expect((await mcpCall(second.access_token, INITIALIZE)).status).toBe(200);
+  });
+
   it("撤銷自己的授權後 token 立即失效、列表消失", async () => {
     const tokens = await getTokens();
     const id = ((await (await grantsGet(grantsRequest("GET"))).json()) as { grants: Array<{ id: string }> }).grants[0]?.id ?? "";
