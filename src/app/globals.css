@@ -15,6 +15,13 @@
   --color-lemon: #ffe45c;
   --color-lilac: #b9a6ff;
   --color-salmon: #ff9d8f;
+  /* 統一色票：首頁、登入、設定頁背景，下拉選單，三個功能的主色 */
+  --color-home: #2d6d4b;
+  --color-menu: #a8d8b9;
+  --color-menu-hover: #8cc7a1;
+  --color-todo: #e2943b;
+  --color-daily: #006284;
+  --color-trip: #6a4c9c;
   --font-sans: var(--font-geist-sans), "Noto Sans TC", system-ui, sans-serif;
 }
 

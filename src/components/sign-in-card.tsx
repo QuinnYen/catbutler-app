@@ -29,7 +29,7 @@ export function SignInCard() {
   }
 
   return (
-    <main className="safe-px safe-pt safe-pb flex min-h-dvh items-center justify-center">
+    <main className="safe-px safe-pt safe-pb flex min-h-dvh items-center justify-center bg-home">
       <Card className="w-full max-w-sm p-6 text-center">
         <h1 className="text-2xl font-bold">CatButler 貓管家</h1>
         <p className="mt-2 text-sm opacity-70">每日行程、待辦、旅程規劃</p>

@@ -23,7 +23,7 @@ function DropdownMenuContent({
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         className={cn(
-          "z-50 min-w-40 overflow-hidden rounded-2xl border-[3px] border-foreground bg-white text-foreground shadow-[5px_5px_0_var(--foreground)]",
+          "z-50 min-w-40 overflow-hidden rounded-2xl border-[3px] border-foreground bg-menu text-foreground shadow-[5px_5px_0_var(--foreground)]",
           className,
         )}
         {...props}
@@ -41,7 +41,7 @@ function DropdownMenuItem({ className, variant = "default", ...props }: Dropdown
     <DropdownMenuPrimitive.Item
       data-slot="dropdown-menu-item"
       className={cn(
-        "flex min-h-11 w-full cursor-pointer items-center gap-2 px-3 text-sm font-bold outline-none data-[highlighted]:bg-mint [&_svg]:size-4",
+        "flex min-h-11 w-full cursor-pointer items-center gap-2 px-3 text-sm font-bold outline-none data-[highlighted]:bg-menu-hover [&_svg]:size-4",
         variant === "destructive" && "text-red-700",
         className,
       )}

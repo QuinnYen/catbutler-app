@@ -96,37 +96,39 @@ export function HomeView({ user, profile }: HomeViewProps) {
   const tripCount = useTripCount(user.uid);
 
   return (
-    <div className="safe-px safe-pt safe-pb mx-auto min-h-dvh max-w-2xl">
-      <header className={cn(cardClassName, "flex items-center gap-3 !rounded-3xl p-3 !shadow-[5px_5px_0_var(--foreground)]")}>
-        <Avatar>
-          {user.photoURL ? <AvatarImage src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : null}
-          <AvatarFallback>{(user.displayName ?? user.email ?? "?").slice(0, 1).toUpperCase()}</AvatarFallback>
-        </Avatar>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-lg font-black">{user.displayName ?? user.email}</p>
-          <p className="truncate text-sm opacity-75">@{profile.handle}</p>
+    <div className="safe-px safe-pt safe-pb min-h-dvh bg-home">
+      <div className="mx-auto max-w-2xl">
+        <header className={cn(cardClassName, "flex items-center gap-3 !rounded-3xl p-3 !shadow-[5px_5px_0_var(--foreground)]")}>
+          <Avatar>
+            {user.photoURL ? <AvatarImage src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : null}
+            <AvatarFallback>{(user.displayName ?? user.email ?? "?").slice(0, 1).toUpperCase()}</AvatarFallback>
+          </Avatar>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-lg font-black">{user.displayName ?? user.email}</p>
+            <p className="truncate text-sm opacity-75">@{profile.handle}</p>
+          </div>
+          <UserMenu onSignOut={signOut} />
+        </header>
+
+        <h1 className="mb-4 mt-6 text-3xl font-black leading-tight text-white">
+          {todayCount === null || todayCount === 0 ? "今天沒有待辦" : `今天有 ${todayCount} 件事`}
+        </h1>
+
+        <div className="grid grid-cols-2 gap-3.5">
+          <Tile title="待辦清單" href="/app/todos" color="bg-todo" className="row-span-2 min-h-56">
+            <strong className="block text-5xl font-black leading-none">{todayCount ?? "–"}</strong>
+            件今天要處理
+          </Tile>
+          <Tile title="每日項目" href="/app/dailies" color="bg-daily text-white" className="min-h-28">
+            {dailyProgress === null ? "–" : dailyProgress.total === 0 ? "今天沒有要做的" : `今天 ${dailyProgress.done} / ${dailyProgress.total}`}
+          </Tile>
+          <Tile title="旅程規劃" href="/app/trips" color="bg-trip text-white" className="min-h-28">
+            {tripCount === null ? "–" : tripCount === 0 ? "還沒有旅程" : `${tripCount} 個旅程`}
+          </Tile>
+          <Tile title="制縣等級" color="bg-salmon" className="col-span-2 min-h-28">
+            即將推出
+          </Tile>
         </div>
-        <UserMenu onSignOut={signOut} />
-      </header>
-
-      <h1 className="mb-4 mt-6 text-3xl font-black leading-tight">
-        {todayCount === null || todayCount === 0 ? "今天沒有待辦" : `今天有 ${todayCount} 件事`}
-      </h1>
-
-      <div className="grid grid-cols-2 gap-3.5">
-        <Tile title="待辦清單" href="/app/todos" color="bg-mint" className="row-span-2 min-h-56">
-          <strong className="block text-5xl font-black leading-none">{todayCount ?? "–"}</strong>
-          件今天要處理
-        </Tile>
-        <Tile title="每日項目" href="/app/dailies" color="bg-lemon" className="min-h-28">
-          {dailyProgress === null ? "–" : dailyProgress.total === 0 ? "今天沒有要做的" : `今天 ${dailyProgress.done} / ${dailyProgress.total}`}
-        </Tile>
-        <Tile title="旅程規劃" href="/app/trips" color="bg-lilac" className="min-h-28">
-          {tripCount === null ? "–" : tripCount === 0 ? "還沒有旅程" : `${tripCount} 個旅程`}
-        </Tile>
-        <Tile title="制縣等級" color="bg-salmon" className="col-span-2 min-h-28">
-          即將推出
-        </Tile>
       </div>
     </div>
   );

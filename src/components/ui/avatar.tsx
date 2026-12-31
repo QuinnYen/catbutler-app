@@ -9,7 +9,7 @@ function Avatar({ className, ...props }: ComponentProps<typeof AvatarPrimitive.R
     <AvatarPrimitive.Root
       data-slot="avatar"
       className={cn(
-        "relative flex size-[3.25rem] shrink-0 overflow-hidden rounded-2xl border-[3px] border-foreground",
+        "relative flex size-[3.25rem] shrink-0 overflow-hidden rounded-full border-[3px] border-foreground",
         className,
       )}
       {...props}
@@ -21,7 +21,7 @@ function AvatarImage({ className, ...props }: ComponentProps<typeof AvatarPrimit
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
-      className={cn("aspect-square size-full scale-200 object-cover", className)}
+      className={cn("aspect-square size-full object-cover", className)}
       {...props}
     />
   );
