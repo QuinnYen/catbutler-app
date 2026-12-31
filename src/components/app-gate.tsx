@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useAuth } from "@/components/auth-provider";
-import { HandleSetup } from "@/components/handle-setup";
 import type { AppUser, UserDoc } from "@/schemas/user";
 
 interface AppGateProps {
@@ -12,7 +11,7 @@ interface AppGateProps {
 
 /**
  * /app/* 各頁共用：等登入、失效時回登入頁。使用者文件不擋畫面：
- * 載入前 profile 為 null，載入後若還沒設帳號名稱就改顯示設定畫面。
+ * 載入前 profile 為 null。
  */
 export function AppGate({ children }: AppGateProps) {
   const { status, user, profile } = useAuth();
@@ -27,6 +26,5 @@ export function AppGate({ children }: AppGateProps) {
   if (status !== "signedIn" || !user) {
     return <main className="flex min-h-dvh items-center justify-center">載入中…</main>;
   }
-  if (profile && profile.handle === null) return <HandleSetup uid={user.uid} />;
   return children({ user, profile });
 }

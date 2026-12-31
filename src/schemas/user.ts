@@ -18,23 +18,10 @@ export const userDocSchema = z.object({
   displayName: z.string().max(200).nullable(),
   email: z.string().max(320).nullable(),
   photoURL: z.string().max(2048).nullable(),
+  /** 署名（欄位沿用舊名 handle）。 */
   handle: z.string().nullable(),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
 });
 
 export type UserDoc = z.infer<typeof userDocSchema>;
-
-/**
- * `handles/{handle}` 文件。
- * 使用中：redirectTo、expiresAt 皆為 null。
- * 已更換：redirectTo 為新 handle，expiresAt 為 30 天後，期間舊網址 301 導向新 handle。
- */
-export const handleDocSchema = z.object({
-  uid: z.string().min(1),
-  redirectTo: z.string().nullable(),
-  expiresAt: timestampSchema.nullable(),
-  updatedAt: timestampSchema,
-});
-
-export type HandleDoc = z.infer<typeof handleDocSchema>;

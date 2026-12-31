@@ -16,7 +16,7 @@ describe("TripView", () => {
     expect(html).toContain("京都三天兩夜");
     expect(html).toContain('href="#day-2"');
     expect(html).toContain('id="day-2"');
-    expect(html).toContain("由 @quinn 規劃");
+    expect(html).toContain("由 quinn 規劃");
     expect(html).toContain("2027/3/14 – 3/15");
   });
 

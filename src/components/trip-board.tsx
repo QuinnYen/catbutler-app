@@ -30,7 +30,7 @@ import { inputClassName } from "@/components/ui/input";
 
 interface TripBoardProps {
   uid: string;
-  /** 預覽時顯示的「由 @handle 規劃」；使用者文件還沒載入時為空字串。 */
+  /** 預覽時顯示的「由某某規劃」署名；使用者文件還沒載入時為空字串。 */
   handle: string;
 }
 

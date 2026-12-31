@@ -64,6 +64,6 @@ export function ogText(trip: PublicTrip): OgText {
   return {
     title,
     meta: [trip.destination, `${trip.days.length} 天`].filter((part) => part !== "").join(" · "),
-    owner: trip.ownerHandle !== "" ? `由 @${trip.ownerHandle} 規劃` : "",
+    owner: trip.ownerHandle !== "" ? `由 ${trip.ownerHandle} 規劃` : "",
   };
 }

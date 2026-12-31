@@ -89,7 +89,7 @@ export function TripView({ trip, copyHref }: { trip: PublicTrip; copyHref?: stri
   return (
     <article>
       <header className={cn(cardClassName, `!rounded-3xl p-4 !shadow-[5px_5px_0_var(--foreground)] ${TRIP_COLOR_CLASS[trip.color]}`)}>
-        {trip.ownerHandle !== "" ? <p className="text-xs font-black opacity-75">由 @{trip.ownerHandle} 規劃</p> : null}
+        {trip.ownerHandle !== "" ? <p className="text-xs font-black opacity-75">由 {trip.ownerHandle} 規劃</p> : null}
         <h1 className="mt-0.5 break-words text-3xl font-black leading-tight">{trip.title}</h1>
         <p className="mt-1 text-sm font-bold">{meta}</p>
         {trip.summary !== "" ? <p className="mt-2 whitespace-pre-line break-words text-sm">{trip.summary}</p> : null}

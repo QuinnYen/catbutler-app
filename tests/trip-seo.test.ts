@@ -32,7 +32,7 @@ describe("trip seo", () => {
   });
 
   it("預覽圖文字只用公開資料，過長的標題截斷", () => {
-    expect(ogText(pub)).toEqual({ title: "京都三天兩夜", meta: "京都 · 2 天", owner: "由 @alice 規劃" });
+    expect(ogText(pub)).toEqual({ title: "京都三天兩夜", meta: "京都 · 2 天", owner: "由 alice 規劃" });
     expect(ogText({ ...pub, title: "長".repeat(80), destination: "", ownerHandle: "" })).toEqual({ title: `${"長".repeat(35)}…`, meta: "2 天", owner: "" });
     expect(JSON.stringify(ogText(pub))).not.toContain("SECRET");
   });

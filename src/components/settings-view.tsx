@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ConnectedApps } from "@/components/connected-apps";
-import { HandleField } from "@/components/handle-field";
+import { SignatureField } from "@/components/signature-field";
 import type { AppUser, UserDoc } from "@/schemas/user";
 import { buttonVariants } from "@/components/ui/button";
 import { cardClassName } from "@/components/ui/card";
@@ -28,7 +28,7 @@ export function SettingsView({ user, profile }: SettingsViewProps) {
           <h2 className="font-black">帳號</h2>
           <p className="mt-2 text-sm">已用 Google 登入：{user.email ?? user.displayName}</p>
           <div className="mt-3">
-            <HandleField uid={user.uid} handle={profile.handle ?? ""} />
+            <SignatureField uid={user.uid} signature={profile.handle ?? ""} />
           </div>
         </section>
 

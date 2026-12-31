@@ -109,8 +109,7 @@ export function HomeView({ user, profile }: HomeViewProps) {
             <AvatarFallback>{(user.displayName ?? user.email ?? "?").slice(0, 1).toUpperCase()}</AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-lg font-black">{user.displayName ?? user.email}</p>
-            <p className="truncate text-sm opacity-75">@{profile.handle}</p>
+            <p className="truncate text-lg font-black">{profile.handle ?? user.displayName}</p>
           </div>
           <UserMenu onSignOut={signOut} />
         </header>
