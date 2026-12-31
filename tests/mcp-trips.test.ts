@@ -262,8 +262,9 @@ describe("edit_trip", () => {
     const raw = (await db().collection("users").doc("alice").collection("trips").doc(made.tripId).get()).data();
     expect(raw).toMatchObject({ shareId: null });
     const logs = await activity("alice");
-    expect(logs.at(-1)).toMatchObject({ tool: "edit_trip" });
-    expect(logs.at(-1)?.fields).toEqual(["set_trip", "update_item", "add_item", "add_day", "sort_day"]);
+    // 稽核文件的 id 是隨機的，讀回來的順序不固定，所以用 tool 名稱找。
+    const edit = logs.find((log) => log.tool === "edit_trip");
+    expect(edit?.fields).toEqual(["set_trip", "update_item", "add_item", "add_day", "sort_day"]);
     expect(JSON.stringify(logs)).not.toContain("錦市場");
   });
 
