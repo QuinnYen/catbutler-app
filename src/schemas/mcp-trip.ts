@@ -39,6 +39,8 @@ export const tripDetailSchema = tripSummarySchema.extend({
   summary: z.string(),
   days: z.array(tripDaySchema),
   appUrl: z.string(),
+  /** 分享連結；私人（含連結已關閉）時為 null。 */
+  shareUrl: z.string().nullable(),
 });
 export type TripDetail = z.infer<typeof tripDetailSchema>;
 
@@ -61,6 +63,16 @@ export const tripWriteOutputSchema = z.object({
   /** 下一次 edit_trip 的 baseUpdatedAt。 */
   updatedAt: z.string(),
   warnings: z.array(tripWarningSchema),
+});
+
+export const sharingOutputSchema = z.object({
+  ok: z.literal(true),
+  visibility: visibilitySchema,
+  showCosts: z.boolean(),
+  /** 連結目前可用時的網址；私人時為 null。 */
+  shareUrl: z.string().nullable(),
+  /** 連結關閉後保留到何時（期間重新開啟是同一條連結）；沒有則為 null。 */
+  keptUntil: z.string().nullable(),
 });
 
 export const tripStateOutputSchema = z.object({ trip: tripSummarySchema });
@@ -166,6 +178,14 @@ export const editTripInputSchema = z.object({
   ops: z.array(tripOpSchema).min(1).max(MAX_TRIP_OPS),
 });
 export type EditTripArgs = z.infer<typeof editTripInputSchema>;
+
+/** AI 只能設私人或連結分享；公開要使用者在 App 內自己按。 */
+export const setTripSharingInputSchema = z.object({
+  id: idSchema,
+  visibility: z.enum(["private", "unlisted"]).optional().describe("private 私人（關閉連結，保留 7 天）；unlisted 連結分享（知道連結的人可看，搜尋引擎不收錄）。不傳代表不改"),
+  showCosts: z.boolean().optional().describe("分享頁是否顯示費用；預設不顯示。只在使用者明確要求時才開"),
+  regenerate: z.boolean().optional().describe("true 會讓舊連結立刻失效並換新連結；只在使用者明確要求時才用"),
+});
 
 export const trashTripInputSchema = z.object({ id: idSchema });
 export const restoreTripInputSchema = z.object({ id: idSchema });

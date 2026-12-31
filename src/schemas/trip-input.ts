@@ -25,6 +25,12 @@ export const COST_MAX = 99_999_999;
 /** 分享連結的 shareId 長度（128 位元的 base64url）。 */
 export const SHARE_ID_LENGTH = 22;
 
+/** 切回私人後，連結保留這麼多天；期間重新開啟是同一條連結，超過就由排程刪除。 */
+export const SHARE_GRACE_DAYS = 7;
+
+/** 分享連結的格式；格式不對的請求不需要碰資料庫。 */
+export const shareIdSchema = z.string().regex(/^[A-Za-z0-9_-]{22}$/);
+
 export const ITEM_TYPES = ["sight", "food", "transport", "lodging", "activity", "other"] as const;
 export const itemTypeSchema = z.enum(ITEM_TYPES);
 export type ItemType = z.infer<typeof itemTypeSchema>;
@@ -43,6 +49,11 @@ export const tripColorSchema = z.enum(TRIP_COLORS);
 export type TripColor = z.infer<typeof tripColorSchema>;
 
 export const VISIBILITIES = ["private", "unlisted", "public"] as const;
+export const VISIBILITY_LABEL: Readonly<Record<(typeof VISIBILITIES)[number], string>> = {
+  private: "私人",
+  unlisted: "連結分享",
+  public: "公開",
+};
 export const visibilitySchema = z.enum(VISIBILITIES);
 export type Visibility = z.infer<typeof visibilitySchema>;
 

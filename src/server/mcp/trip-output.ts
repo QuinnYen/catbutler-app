@@ -1,5 +1,6 @@
 import { itemCount } from "@/lib/trip-edit";
 import type { TripDetail, TripSummary } from "@/schemas/mcp-trip";
+import { shareUrl } from "@/server/shares";
 import { inTrashNow, tripAppUrl, type ServerTrip } from "@/server/trips";
 
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -25,5 +26,6 @@ export function toTripSummary(trip: ServerTrip, nowMs: number): TripSummary {
 }
 
 export function toTripDetail(trip: ServerTrip, nowMs: number): TripDetail {
-  return { ...toTripSummary(trip, nowMs), summary: trip.summary, days: trip.days, appUrl: tripAppUrl(trip.id) };
+  const shareLink = trip.visibility !== "private" && trip.shareId !== null ? shareUrl(trip.shareId) : null;
+  return { ...toTripSummary(trip, nowMs), summary: trip.summary, days: trip.days, appUrl: tripAppUrl(trip.id), shareUrl: shareLink };
 }

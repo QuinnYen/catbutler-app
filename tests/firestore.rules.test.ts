@@ -673,6 +673,18 @@ async function tripIdsOf(uid: string): Promise<string[]> {
   return snap.docs.map((d) => d.id);
 }
 
+describe("shares", () => {
+  it("客戶端一律不能讀寫 shares", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore() as unknown as Firestore, "shares", "x".repeat(22)), { uid: "alice", tripId: "t", visibility: "public" });
+    });
+    const ref = doc(dbOf("alice"), "shares", "x".repeat(22));
+    await assertFails(getDoc(ref));
+    await assertFails(setDoc(doc(dbOf("alice"), "shares", "y".repeat(22)), { uid: "alice", tripId: "t", visibility: "public" }));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore() as unknown as Firestore, "shares", "x".repeat(22))));
+  });
+});
+
 describe("trips", () => {
   it("本人可新增、修改、丟進垃圾桶、還原、永久刪除，別人不行", async () => {
     const db = dbOf("alice");

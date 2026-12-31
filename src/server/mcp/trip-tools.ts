@@ -8,12 +8,15 @@ import {
   listTripsInputSchema,
   listTripsOutputSchema,
   restoreTripInputSchema,
+  setTripSharingInputSchema,
+  sharingOutputSchema,
   trashTripInputSchema,
   tripStateOutputSchema,
   tripWriteOutputSchema,
 } from "@/schemas/mcp-trip";
 import { toTripDetail, toTripSummary } from "@/server/mcp/trip-output";
 import { guarded, ok, type McpSession } from "@/server/mcp/session";
+import { setSharing } from "@/server/shares";
 import { ToolInputError, type AuditContext } from "@/server/shared";
 import { createTrip, editTrip, inTrashNow, isGone, readTrip, readTrips, restoreTrip, tripAppUrl, trashTrip, type WriteResult } from "@/server/trips";
 
@@ -29,7 +32,7 @@ const FORMAT_RULES =
 const IMPORT_RULES =
   "把使用者提供的任何素材（文字、聊天、截圖整理）轉成結構時：不要編造原文沒有的時間、地址、費用，沒寫就省略，模糊或有疑問的地方寫進 note；日期沒有年份時先問使用者；項目依發生順序排列；建議先用文字列出草稿讓使用者確認再呼叫。";
 
-/** 註冊旅程的 tools：2 個讀取（read）與 4 個寫入（write）。沒有永久刪除、清空垃圾桶；分享設定在 P3c。 */
+/** 註冊旅程的 tools：2 個讀取（read）與 5 個寫入（write）。沒有永久刪除、清空垃圾桶，也不能把旅程設為公開。 */
 export function registerTripTools(server: McpServer, session: McpSession): void {
   const { uid } = session;
   const read = <A extends unknown[], R>(handler: (...args: A) => Promise<R>) => guarded(session, "read", handler);
@@ -126,5 +129,17 @@ export function registerTripTools(server: McpServer, session: McpSession): void 
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },
     write(async ({ id }) => ok({ trip: toTripSummary(await restoreTrip(uid, id, audit("restore_trip")), Date.now()) })),
+  );
+
+  server.registerTool(
+    "set_trip_sharing",
+    {
+      description:
+        "設定旅程的分享：visibility 設 unlisted 會產生連結（知道連結的人可看，搜尋引擎不收錄），設 private 會關閉連結（連結保留 7 天，期間再設 unlisted 是同一條連結）。showCosts 控制分享頁是否顯示費用。regenerate 會讓舊連結立刻失效。此工具不能設為公開（public），那要使用者在 App 內自己操作。訂位代號、住宿地址、隱藏項目永遠不會出現在分享頁。分享是對外揭露內容，只在使用者明確要求時才呼叫；開啟前先確認使用者要分享的是哪個旅程。垃圾桶內的旅程不能設定。",
+      inputSchema: setTripSharingInputSchema,
+      outputSchema: sharingOutputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    },
+    write(async ({ id, ...change }) => ok({ ok: true as const, ...(await setSharing(uid, id, change, audit("set_trip_sharing"))) })),
   );
 }

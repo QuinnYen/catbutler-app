@@ -17,19 +17,13 @@ import { trashDaysLeft, trashedItems } from "@/lib/todo-view";
 import { useTrips } from "@/lib/use-trips";
 import type { Trip } from "@/schemas/trip";
 import { TRASH_DAYS } from "@/schemas/todo-input";
-import { TRIP_MAX_TRIPS, type Visibility } from "@/schemas/trip-input";
+import { TRIP_MAX_TRIPS, VISIBILITY_LABEL } from "@/schemas/trip-input";
 
 interface TripBoardProps {
   uid: string;
   /** 預覽時顯示的「由 @handle 規劃」；使用者文件還沒載入時為空字串。 */
   handle: string;
 }
-
-const VISIBILITY_LABEL: Readonly<Record<Visibility, string>> = {
-  private: "私人",
-  unlisted: "連結分享",
-  public: "公開",
-};
 
 const ICON_BUTTON =
   "flex size-11 shrink-0 items-center justify-center rounded-xl border-[3px] border-foreground bg-white shadow-[3px_3px_0_var(--foreground)]";

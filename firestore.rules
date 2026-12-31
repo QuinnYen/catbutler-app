@@ -15,7 +15,7 @@ service cloud.firestore {
     function validHandle(h) {
       return h is string
         && h.matches('^[a-z0-9_]{3,20}$')
-        && !(h in ['app', 'login', 'api', 'oauth', 'mcp', 'admin', 'www', 'u', 's', 'static', '_next']);
+        && !(h in ['app', 'login', 'api', 'oauth', 'mcp', 'admin', 'www', 'u', 's', 't', 'static', '_next']);
     }
 
     function nullableString(v, maxLen) {

@@ -11,6 +11,7 @@ export const RESERVED_HANDLES = [
   "www",
   "u",
   "s",
+  "t",
   "static",
   "_next",
 ] as const;

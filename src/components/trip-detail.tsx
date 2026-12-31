@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/sheet";
 import { SortableTripItems } from "@/components/sortable-trip-items";
+import { TripShareSheet } from "@/components/trip-share-sheet";
 import { TripEditor } from "@/components/trip-editor";
 import { TripItemEditor } from "@/components/trip-item-editor";
 import { TRIP_COLOR_CLASS, TripView } from "@/components/trip-view";
@@ -16,6 +17,7 @@ import {
   DAY_NOTE_MAX,
   DAY_TITLE_MAX,
   TRIP_MAX_DAYS,
+  VISIBILITY_LABEL,
   tripDaysSchema,
   type TripDay,
   type TripItem,
@@ -74,6 +76,7 @@ export function TripDetail({ uid, handle, trip }: TripDetailProps) {
   const [metaOpen, setMetaOpen] = useState(false);
   const [confirmDay, setConfirmDay] = useState(false);
   const [previewing, setPreviewing] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const days = trip.days;
@@ -123,7 +126,7 @@ export function TripDetail({ uid, handle, trip }: TripDetailProps) {
           <button type="button" onClick={() => setPreviewing(false)} className={BACK_BUTTON}>
             ‹ 結束預覽
           </button>
-          <p className="flex-1 text-sm font-bold">訪客看到的樣子（尚未開放分享，只有你看得到）</p>
+          <p className="flex-1 text-sm font-bold">訪客看到的樣子（分享設定請按「分享」）</p>
         </div>
         <div className="mt-4">
           <TripView trip={toPublicTrip(trip, handle)} />
@@ -148,9 +151,14 @@ export function TripDetail({ uid, handle, trip }: TripDetailProps) {
           .filter((part) => part !== "")
           .join(" · ")}
       </p>
-      <button type="button" onClick={() => setPreviewing(true)} className="neo-btn mt-3 rounded-full shadow-[3px_3px_0_var(--foreground)]">
-        預覽訪客看到的樣子
-      </button>
+      <div className="mt-3 flex gap-2">
+        <button type="button" onClick={() => setPreviewing(true)} className="neo-btn rounded-full shadow-[3px_3px_0_var(--foreground)]">
+          預覽訪客看到的樣子
+        </button>
+        <button type="button" onClick={() => setShareOpen(true)} className="neo-btn rounded-full bg-brand shadow-[3px_3px_0_var(--foreground)]">
+          分享 · {VISIBILITY_LABEL[trip.visibility]}
+        </button>
+      </div>
       {actionError ? <p className="mt-3 text-sm font-bold text-red-700">{actionError}</p> : null}
 
       <nav aria-label="天數" className="mt-4 flex gap-2 overflow-x-auto pb-2">
@@ -230,6 +238,10 @@ export function TripDetail({ uid, handle, trip }: TripDetailProps) {
         {metaOpen ? (
           <TripEditor uid={uid} trip={trip} onCreated={() => setMetaOpen(false)} onDone={() => setMetaOpen(false)} onFail={fail} />
         ) : null}
+      </Sheet>
+
+      <Sheet open={shareOpen} title="分享" onClose={() => setShareOpen(false)}>
+        {shareOpen ? <TripShareSheet trip={trip} onClose={() => setShareOpen(false)} /> : null}
       </Sheet>
 
       <Sheet open={confirmDay} title="刪除這一天" onClose={() => setConfirmDay(false)}>

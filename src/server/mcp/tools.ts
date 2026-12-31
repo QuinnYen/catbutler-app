@@ -40,6 +40,7 @@ export const TOOL_SCOPES = {
   edit_trip: "write",
   trash_trip: "write",
   restore_trip: "write",
+  set_trip_sharing: "write",
 } as const satisfies Record<string, Scope>;
 
 export type ToolName = keyof typeof TOOL_SCOPES;
